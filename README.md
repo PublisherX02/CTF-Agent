@@ -18,17 +18,15 @@ degree project.
 
 Everything below is about the student edition.
 
-## Install
+## Install with one command
 
-On 64-bit Kali, Ubuntu 22.04 or newer, Debian or WSL, download `install-ctfa.sh` from the
-[latest release](../../releases/latest), then:
+On 64-bit Ubuntu 24.04, Kali, Debian or WSL:
 
 ```bash
-bash install-ctfa.sh
-ctfa
+wget -qO install-ctfa.sh https://github.com/PublisherX02/CTF-Agent/releases/latest/download/install-ctfa.sh && bash install-ctfa.sh
 ```
 
-If `ctfa` is not found, run `~/.local/bin/ctfa`.
+Then start it with `ctfa`. If `ctfa` is not found, run `~/.local/bin/ctfa`.
 
 The installer asks before it does anything, installs only what is missing, and reports what it
 could not install. It carries the app inside it and downloads the outside tools from their own
@@ -42,9 +40,9 @@ sources.
 A full install with every tool needs several GB. The app and its Python libraries take about
 570 MB, or 24 MB without the optional libraries.
 
-On Ubuntu 24.04 these are not available from the system's packages and are skipped: Ghidra, jadx,
-rizin, pdfid, pdf-parser, bulk_extractor, Detect It Easy and pyinstxtractor. Kali ships them; the
-installer has not been tested on Kali yet.
+Where the system's packages lack a tool, the installer downloads it from its makers and checks the
+file against a fixed fingerprint. On Ubuntu 24.04 this gives every tool the app can use. It takes
+30 minutes or more and uses several GB. Kali and older releases have not been tested.
 
 The release also has the Python wheel on its own, for `pip install` without any outside tools.
 
