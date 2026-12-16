@@ -1,0 +1,46 @@
+{
+  "id": "fsstat",
+  "name": "fsstat: details of a file system in an image",
+  "category": "Forensics",
+  "summary": "Prints the type, size and layout of the file system in a disk image partition.",
+  "binary": "fsstat",
+  "argv": [
+    {
+      "if_set": "offset",
+      "add": [
+        "-o",
+        "{offset}"
+      ]
+    },
+    "{file}"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which disk image?",
+      "kind": "file",
+      "required": true
+    },
+    {
+      "id": "offset",
+      "prompt": "Partition start sector (from mmls; empty if none)?",
+      "kind": "int",
+      "min": 0,
+      "max": 100000000000
+    }
+  ],
+  "output_hint": "Volume label, creation time and unused areas can hold clues.",
+  "install_hint": "sudo apt install sleuthkit",
+  "license_note": "IPL, GPL and others; separate program",
+  "selftest": {
+    "answers": {
+      "file": "@disk.img",
+      "offset": "2048"
+    },
+    "expect": [
+      "fat"
+    ],
+    "expect_files": []
+  },
+  "command_verified": true
+}

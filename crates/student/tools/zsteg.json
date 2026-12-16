@@ -1,0 +1,78 @@
+{
+  "id": "zsteg",
+  "name": "zsteg: hidden data in PNG and BMP pixels",
+  "category": "Hidden data (stego)",
+  "summary": "Tries the common ways of hiding text in the lowest bits of an image's pixels.",
+  "binary": "zsteg",
+  "argv": [
+    {
+      "if_yes": "all",
+      "add": [
+        "-a"
+      ]
+    },
+    "{file}",
+    {
+      "if_yes": "lsb",
+      "add": [
+        "--lsb"
+      ]
+    },
+    {
+      "if_yes": "msb",
+      "add": [
+        "--msb"
+      ]
+    },
+    {
+      "if_set": "bits",
+      "add": [
+        "-b",
+        "{bits}"
+      ]
+    }
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which PNG or BMP file?",
+      "kind": "file",
+      "required": true
+    },
+    {
+      "id": "all",
+      "prompt": "Try every method? (slower)",
+      "kind": "yes_no",
+      "default": "no"
+    },
+    {
+      "id": "lsb",
+      "prompt": "Lowest bits first",
+      "kind": "yes_no"
+    },
+    {
+      "id": "msb",
+      "prompt": "Highest bits first",
+      "kind": "yes_no"
+    },
+    {
+      "id": "bits",
+      "prompt": "Which bits (for example 1 or 1,2)",
+      "kind": "text"
+    }
+  ],
+  "output_hint": "Look for lines that print readable text or a file type such as 'PNG image' or 'zip archive'.",
+  "install_hint": "sudo gem install zsteg",
+  "license_note": "MIT; separate program",
+  "timeout_secs": 180,
+  "command_verified": true,
+  "selftest": {
+    "answers": {
+      "file": "@lsb.png"
+    },
+    "expect": [
+      "flag{lsb_hidden}"
+    ],
+    "expect_files": []
+  }
+}

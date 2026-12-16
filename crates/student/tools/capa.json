@@ -1,0 +1,44 @@
+{
+  "id": "capa",
+  "name": "capa: what can this program do?",
+  "category": "Reverse engineering",
+  "summary": "Lists a program's capabilities in plain words (reads files, uses a XOR loop, encrypts with a known algorithm, builds strings on the stack...). It reads the code without running it and works offline.",
+  "binary": "capa",
+  "argv": [
+    "-q",
+    {
+      "if_yes": "verbose",
+      "add": [
+        "-v"
+      ]
+    },
+    "{file}"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which program?",
+      "kind": "file",
+      "required": true
+    },
+    {
+      "id": "verbose",
+      "prompt": "More detail",
+      "kind": "yes_no"
+    }
+  ],
+  "output_hint": "Read the capability rows. 'encode data using XOR', 'encrypt data using AES' or 'compare strings' say what kind of check to look for in the decompiled code.",
+  "install_hint": "download the Linux release from github.com/mandiant/capa",
+  "license_note": "Apache-2.0; separate program",
+  "timeout_secs": 180,
+  "selftest": {
+    "answers": {
+      "file": "@prog"
+    },
+    "expect": [
+      "md5"
+    ],
+    "expect_files": []
+  },
+  "command_verified": true
+}

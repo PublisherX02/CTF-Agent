@@ -1,0 +1,32 @@
+{
+  "id": "identify",
+  "name": "ImageMagick identify: image details",
+  "category": "Files and images",
+  "summary": "Prints every property of an image: size, colour depth, embedded profiles and comments.",
+  "binary": "identify",
+  "argv": [
+    "-verbose",
+    "{file}"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which image?",
+      "kind": "file",
+      "required": true
+    }
+  ],
+  "output_hint": "Check Comment and profile sections, and whether the size or depth looks odd.",
+  "install_hint": "sudo apt install imagemagick",
+  "license_note": "ImageMagick licence (Apache-style); separate program",
+  "selftest": {
+    "answers": {
+      "file": "@cat.png"
+    },
+    "expect": [
+      "geometry"
+    ],
+    "expect_files": []
+  },
+  "command_verified": true
+}

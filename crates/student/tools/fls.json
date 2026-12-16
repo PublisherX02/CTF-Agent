@@ -1,0 +1,81 @@
+{
+  "id": "fls",
+  "name": "fls: list files in a disk image",
+  "category": "Forensics",
+  "summary": "Lists files and folders in a disk image, including deleted ones (marked with *).",
+  "binary": "fls",
+  "argv": [
+    "-r",
+    {
+      "if_set": "offset",
+      "add": [
+        "-o",
+        "{offset}"
+      ]
+    },
+    {
+      "if_yes": "deleted",
+      "add": [
+        "-d"
+      ]
+    },
+    {
+      "if_yes": "fullpath",
+      "add": [
+        "-p"
+      ]
+    },
+    {
+      "if_yes": "long",
+      "add": [
+        "-l"
+      ]
+    },
+    "{file}"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which disk image?",
+      "kind": "file",
+      "required": true
+    },
+    {
+      "id": "offset",
+      "prompt": "Partition start sector (from mmls; empty if none)?",
+      "kind": "int",
+      "min": 0,
+      "max": 100000000000
+    },
+    {
+      "id": "deleted",
+      "prompt": "Only deleted files",
+      "kind": "yes_no"
+    },
+    {
+      "id": "fullpath",
+      "prompt": "Show full paths",
+      "kind": "yes_no"
+    },
+    {
+      "id": "long",
+      "prompt": "Show dates and sizes",
+      "kind": "yes_no"
+    }
+  ],
+  "output_hint": "Deleted files marked * and odd file names are good places to look.",
+  "install_hint": "sudo apt install sleuthkit",
+  "license_note": "IPL, GPL and others; separate program",
+  "timeout_secs": 300,
+  "command_verified": true,
+  "selftest": {
+    "answers": {
+      "file": "@disk.img",
+      "offset": "2048"
+    },
+    "expect": [
+      "kept.txt"
+    ],
+    "expect_files": []
+  }
+}

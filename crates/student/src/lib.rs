@@ -1,0 +1,37 @@
+//! ctfa-student: the offline CTF helper. No AI, no model client, no network code.
+
+pub mod agreement;
+pub mod audio;
+pub mod autosolve;
+pub mod binscan;
+pub mod builder;
+pub mod bytepipe;
+pub mod catalogue;
+pub mod category;
+pub mod circ;
+pub mod classic;
+pub mod decode;
+pub mod doctor;
+pub mod facts;
+pub mod grid;
+pub mod guide;
+pub mod ihex;
+pub mod log;
+pub mod media;
+pub mod menu;
+pub mod organise;
+pub mod pairxor;
+pub mod pathdraw;
+pub mod pngfix;
+pub mod practice;
+pub mod practice_set;
+pub mod practice_shell;
+pub mod raid;
+pub mod sandbox;
+pub mod screen;
+pub mod scripts;
+pub mod selftest;
+pub mod session;
+pub mod synth;
+pub mod triage;
+pub mod ui;

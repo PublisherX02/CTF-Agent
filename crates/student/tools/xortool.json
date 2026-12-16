@@ -1,0 +1,58 @@
+{
+  "id": "xortool",
+  "name": "xortool: break repeating-key XOR",
+  "category": "Crypto and decoding",
+  "summary": "Guesses the key length of data encrypted with a repeating XOR key and tries likely keys.",
+  "binary": "xortool",
+  "argv": [
+    {
+      "if_set": "keylen",
+      "add": [
+        "-l",
+        "{keylen}"
+      ]
+    },
+    {
+      "if_set": "common",
+      "add": [
+        "-c",
+        "{common}"
+      ]
+    },
+    "{file}"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which file?",
+      "kind": "file",
+      "required": true
+    },
+    {
+      "id": "keylen",
+      "prompt": "Key length, if you know it (empty = guess)?",
+      "kind": "int",
+      "min": 1,
+      "max": 256
+    },
+    {
+      "id": "common",
+      "prompt": "Most common byte as hex, for example 20 for a space (empty = guess)?",
+      "kind": "text",
+      "pattern": "^[0-9a-fA-F]{2}$"
+    }
+  ],
+  "output_hint": "Output files for the best keys are written to the output folder.",
+  "install_hint": "pip install xortool",
+  "license_note": "No licence file in its repository; separate program",
+  "command_verified": true,
+  "selftest": {
+    "answers": {
+      "file": "@xor.bin"
+    },
+    "expect": [
+      "probable key"
+    ],
+    "expect_files": []
+  }
+}

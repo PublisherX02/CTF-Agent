@@ -1,0 +1,61 @@
+{
+  "id": "rizin_info",
+  "name": "rizin: facts about a program",
+  "category": "Reverse engineering",
+  "summary": "Shows the architecture, entry points, imported functions or strings of a program, without running it.",
+  "binary": "rz-bin",
+  "argv": [
+    {
+      "by_choice": "view"
+    },
+    "{file}"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which program?",
+      "kind": "file",
+      "required": true
+    },
+    {
+      "id": "view",
+      "prompt": "What do you want to see?",
+      "kind": "choice",
+      "default": "info",
+      "choices": [
+        "info",
+        "imports",
+        "strings",
+        "entry"
+      ],
+      "emit_by_choice": {
+        "info": [
+          "-I"
+        ],
+        "imports": [
+          "-i"
+        ],
+        "strings": [
+          "-zz"
+        ],
+        "entry": [
+          "-e"
+        ]
+      }
+    }
+  ],
+  "output_hint": "Imports like strcmp, system or ptrace show what the program does. Strings may hold the password.",
+  "install_hint": "sudo apt install rizin",
+  "license_note": "LGPL and others; separate program",
+  "selftest": {
+    "answers": {
+      "file": "@prog",
+      "view": "info"
+    },
+    "expect": [
+      "arch"
+    ],
+    "expect_files": []
+  },
+  "command_verified": true
+}

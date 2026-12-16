@@ -1,0 +1,87 @@
+# Release and test image for the student edition: Kali tools + the Rust build + made-up challenges.
+#
+#   build:     docker build -f docker/Dockerfile.kali -t ctfa-student:kali .
+#   self-test: docker run --rm --network none ctfa-student:kali ctfa-student selftest
+#   lint:      docker build -f docker/Dockerfile.kali --target lint .
+#   use:       docker run -it --rm --network none --read-only --tmpfs /tmp \
+#                -v "$PWD/challenge:/challenge:ro" -v ctfa-work:/home/student/work ctfa-student:kali ctfa-student
+#
+# The program itself and the fixture generator are Rust. Python is installed only because some of
+# the third-party tools it launches (xortool, RsaCtfTool, volatility3, oletools, pwntools) are
+# Python programs.
+
+FROM rust:1-bookworm AS build
+# Few parallel compiler jobs keep memory use low on small Docker VMs.
+ENV CARGO_BUILD_JOBS=4
+WORKDIR /src
+COPY Cargo.toml Cargo.lock ./
+COPY crates ./crates
+RUN cargo build --release -p ctfa-student -p ctfa-xtask
+
+FROM rust:1-bookworm AS lint
+ENV CARGO_BUILD_JOBS=4
+RUN rustup component add clippy rustfmt
+WORKDIR /src
+COPY Cargo.toml Cargo.lock ./
+COPY crates ./crates
+RUN cargo fmt -p ctfa-student -p ctfa-xtask --check \
+ && cargo clippy -p ctfa-student -p ctfa-xtask --all-targets -- -D warnings
+
+# JBMC (diffblue/cbmc, BSD-style licence): Java check functions. Only jbmc and its two jars.
+FROM rust:1-bookworm AS jbmc
+ADD --checksum=sha256:b3721aa541038384d7801ea3aeabbcddc3e8845ac8f1cbff637cf8dec7481ac8 \
+    https://github.com/diffblue/cbmc/releases/download/cbmc-6.11.0/ubuntu-24.04-cbmc-6.11.0-Linux.deb /tmp/cbmc.deb
+RUN dpkg -x /tmp/cbmc.deb /tmp/x && mkdir -p /opt/jbmc && cp /tmp/x/usr/bin/jbmc /tmp/x/usr/lib/*.jar /opt/jbmc/
+
+FROM kalilinux/kali-rolling
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update
+# One package at a time, so a name that does not exist is reported instead of failing the build.
+RUN for p in file binutils xxd libimage-exiftool-perl binwalk pngcheck steghide unzip p7zip-full gdb e2fsprogs bubblewrap util-linux valgrind \
+      tshark tcpflow sleuthkit rizin foremost sqlite3 poppler-utils pdfid pdf-parser \
+      imagemagick fonts-dejavu-core sox zbar-tools tesseract-ocr bulk-extractor reglookup openssl gnupg \
+      mediainfo ffmpeg stegsnow upx-ucl apktool jadx ghidra default-jre-headless \
+      detect-it-easy pyinstxtractor \
+      python3 python3-pip git ruby ruby-dev build-essential libffi-dev \
+      dosfstools mtools fdisk qrencode \
+      john testdisk stegseek ltrace strace qpdf multimon-ng minimodem ent unar scalpel cabextract \
+      python3-pil python3-numpy python3-scipy python3-sympy gcc-aarch64-linux-gnu libc6-dev-arm64-cross qemu-user ; do \
+      apt-get install -y --no-install-recommends "$p" >/dev/null 2>&1 || echo "$p" >> /missing-packages.txt; \
+    done; rm -rf /var/lib/apt/lists/*; echo "missing packages:"; cat /missing-packages.txt 2>/dev/null || echo none
+# capstone 6 renamed a constant that Kali's binwalk uses, so it is pinned below 6.
+RUN pip3 install --break-system-packages --no-cache-dir pwntools ROPgadget xortool name-that-hash volatility3 oletools "capstone<6" \
+    || echo "pip step failed" >> /missing-packages.txt
+# angr (BSD-2-Clause) for the project-owned script crates/student/support/angr_find.py. It is
+# only ever started through the fixed wrapper in src/scripts.rs (python3 -I, one file argument).
+RUN pip3 install --break-system-packages --no-cache-dir "angr==10.0.8" \
+    || echo angr >> /missing-packages.txt
+RUN gem install zsteg 2>&1 | tail -1 || echo zsteg >> /missing-packages.txt
+RUN git clone --depth 1 https://github.com/RsaCtfTool/RsaCtfTool /opt/RsaCtfTool \
+ && pip3 install --break-system-packages --no-cache-dir -r /opt/RsaCtfTool/requirements.txt \
+ && pip3 install --break-system-packages --no-cache-dir /opt/RsaCtfTool \
+ || echo RsaCtfTool >> /missing-packages.txt
+RUN if [ -x /usr/share/ghidra/support/analyzeHeadless ] && ! command -v analyzeHeadless; then ln -s /usr/share/ghidra/support/analyzeHeadless /usr/local/bin/analyzeHeadless; fi; \
+    command -v analyzeHeadless || echo analyzeHeadless >> /missing-packages.txt
+# capa (Apache-2.0): the vendor's Linux release, checked against a pinned hash. It ships its own
+# rules, so it needs no network at run time. Downloaded only while the image is built.
+ARG CAPA_URL=https://github.com/mandiant/capa/releases/download/v10.0.0/capa-v10.0.0-linux.zip
+ARG CAPA_SHA256=96cb5115f495024a478b0e9f9f77f9027058155589235fbd4c50e7382055fcca
+RUN python3 -c "import hashlib,urllib.request,zipfile,sys; u,h=sys.argv[1:3]; d=urllib.request.urlopen(u,timeout=120).read(); assert hashlib.sha256(d).hexdigest()==h, 'capa download does not match the pinned hash'; open('/tmp/capa.zip','wb').write(d); zipfile.ZipFile('/tmp/capa.zip').extract('capa','/usr/local/bin'); " "$CAPA_URL" "$CAPA_SHA256" \
+ && chmod 755 /usr/local/bin/capa && rm -f /tmp/capa.zip \
+ || echo capa >> /missing-packages.txt
+# SSTV decoder (MIT), from its source repository; the PyPI package with the same name is a different program.
+RUN git clone -q --depth 1 https://github.com/colaclanth/sstv /tmp/sstv \
+ && pip3 install --break-system-packages --no-cache-dir /tmp/sstv >/dev/null 2>&1 \
+ && rm -rf /tmp/sstv \
+ || echo sstv >> /missing-packages.txt
+COPY --from=jbmc /opt/jbmc /opt/jbmc
+COPY --from=build /src/target/release/ctfa-student /usr/local/bin/ctfa-student
+COPY --from=build /src/target/release/xtask /usr/local/bin/xtask
+# PyInstaller is installed only to make the test program for the pyinstxtractor entry.
+RUN pip3 install --break-system-packages --no-cache-dir pyinstaller >/dev/null 2>&1 \
+ && xtask fixtures /fixtures \
+ && pip3 uninstall --break-system-packages -y pyinstaller pyinstaller-hooks-contrib altgraph >/dev/null 2>&1 \
+ || xtask fixtures /fixtures
+RUN useradd -m student && mkdir -p /home/student/work && chown student /home/student/work
+USER student
+WORKDIR /home/student/work

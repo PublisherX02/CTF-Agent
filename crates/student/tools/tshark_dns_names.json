@@ -1,0 +1,38 @@
+{
+  "id": "tshark_dns_names",
+  "name": "tshark: every DNS name asked in a capture",
+  "category": "Forensics",
+  "summary": "Lists the DNS names looked up in a capture. Data smuggled out through DNS shows as odd, long or encoded subdomains.",
+  "binary": "tshark",
+  "argv": [
+    "-r",
+    "{file}",
+    "-Y",
+    "dns.flags.response == 0",
+    "-T",
+    "fields",
+    "-e",
+    "dns.qry.name"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which .pcap file?",
+      "kind": "file",
+      "required": true
+    }
+  ],
+  "output_hint": "Take the leftmost label of each name, join them in order, and try the decode menu (base64 and hex are common).",
+  "install_hint": "sudo apt install tshark",
+  "license_note": "GPL; separate program",
+  "selftest": {
+    "answers": {
+      "file": "@capture2.pcap"
+    },
+    "expect": [
+      "ZmxhZ3tkbnNf.exfil.test"
+    ],
+    "expect_files": []
+  },
+  "command_verified": true
+}

@@ -1,0 +1,101 @@
+# CTF Agent
+
+A Capture-The-Flag helper and analysis system written in Rust. It is the software side of a master's
+degree project.
+
+> **Use it only on challenges, files and systems that you own or are authorised to test.**
+> Many competitions ban automated help. Read your event's rules first: using automatic solving can
+> get you disqualified.
+
+![Main menu](docs/img/main-menu.png)
+
+## Two editions, one workspace
+
+| Edition | What it is | State |
+|---|---|---|
+| **Student** (`ctfa-student`) | No AI. Offline, menu driven, rule-based triage and automatic solving | What the release contains |
+| **Professional** (`ctf-agent`) | Signed scope manifest, proof of control, AI reasoning loop | In development, not released |
+
+Everything below is about the student edition.
+
+## Install
+
+On 64-bit Kali, Ubuntu 22.04 or newer, Debian or WSL, download `install-ctfa.sh` from the
+[latest release](../../releases/latest), then:
+
+```bash
+bash install-ctfa.sh
+ctfa
+```
+
+If `ctfa` is not found, run `~/.local/bin/ctfa`.
+
+The installer asks before it does anything, installs only what is missing, and reports what it
+could not install. It carries the app inside it and downloads the outside tools from their own
+sources.
+
+| Option | Effect |
+|---|---|
+| `--yes` | Do not ask |
+| `--no-tools` | Only the app and its Python libraries |
+
+A full install with every tool needs several GB. The app and its Python libraries take about
+570 MB, or 24 MB without the optional libraries.
+
+On Ubuntu 24.04 these are not available from the system's packages and are skipped: Ghidra, jadx,
+rizin, pdfid, pdf-parser, bulk_extractor, Detect It Easy and pyinstxtractor. Kali ships them; the
+installer has not been tested on Kali yet.
+
+The release also has the Python wheel on its own, for `pip install` without any outside tools.
+
+## What it offers
+
+| Menu | What happens |
+|---|---|
+| Solve a challenge automatically | Tries the methods that fit the file and shows why each one runs |
+| Look at a file | First checks: type, readable text, hidden extras, encoded strings |
+| Toolbox | Crypto, reverse engineering, forensics and hidden data, organised by job. Pick a tool, fill in the target and options, and it builds and runs the command |
+| Practice | 50 original challenges: 20 easy, 20 medium, 10 hard |
+| How to play | A short tutorial, including what the app does not do |
+
+It also has a PNG checker and repairer, a phone-tone and Morse reader, and an MP3/MP4 metadata
+explorer. `ctfa watch` shows the live log in a second window.
+
+![Toolbox](docs/img/toolbox.png)
+
+### Practice
+
+You work in a terminal inside the app. On **easy**, a companion shows each command and explains it.
+On **medium**, it gives hints when you ask. On **hard**, you are on your own.
+
+![Easy practice](docs/img/practice-easy.png)
+
+## What it does not do
+
+- It does not open links, connect to servers or attack anything.
+- It does not guess passwords or write exploits.
+- It does not invent a solution to a puzzle it has no method for, and says so when it finds nothing.
+- Hard challenges can take a very long time, or not be solved at all.
+
+It runs programs from a challenge only if you ask it to. Do this inside a virtual machine or
+container.
+
+## Build from source
+
+```bash
+cargo test -p ctfa-core -p ctfa-student -p ctfa-xtask
+pip install maturin && maturin build --release -o dist    # on Linux
+sh packaging/make_installer.sh                            # makes dist/install-ctfa.sh
+docker build -f docker/Dockerfile.kali -t ctfa-student:kali .   # every tool, for testing
+```
+
+More detail: [README-student.md](README-student.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
+[docs/GATES.md](docs/GATES.md), [docs/FORENSICS.md](docs/FORENSICS.md).
+
+## Licence and responsibility
+
+Copyright (c) 2026 Mohamed Mouelhi. All rights reserved.
+
+No licence to copy, redistribute or sell this software is granted by this repository. The program
+shows its user agreement at every start and runs only if you accept it. It comes with no warranty,
+and you are responsible for how you use it. The outside tools keep their own licences.

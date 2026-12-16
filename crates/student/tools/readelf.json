@@ -1,0 +1,64 @@
+{
+  "id": "readelf",
+  "name": "readelf: structure of a Linux program",
+  "category": "Reverse engineering",
+  "summary": "Prints the headers, sections or symbols of an ELF file without running it.",
+  "binary": "readelf",
+  "argv": [
+    {
+      "by_choice": "part"
+    },
+    "{file}"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which program (ELF file)?",
+      "kind": "file",
+      "required": true
+    },
+    {
+      "id": "part",
+      "prompt": "What do you want to see?",
+      "kind": "choice",
+      "default": "header",
+      "choices": [
+        "header",
+        "sections",
+        "symbols",
+        "everything"
+      ],
+      "emit_by_choice": {
+        "header": [
+          "-h"
+        ],
+        "sections": [
+          "-S",
+          "-W"
+        ],
+        "symbols": [
+          "-s",
+          "-W"
+        ],
+        "everything": [
+          "-a",
+          "-W"
+        ]
+      }
+    }
+  ],
+  "output_hint": "Strange section names and unstripped function names point to where the logic lives.",
+  "install_hint": "sudo apt install binutils",
+  "license_note": "GPL; separate program",
+  "command_verified": true,
+  "selftest": {
+    "answers": {
+      "file": "@prog",
+      "part": "header"
+    },
+    "expect": [
+      "elf header"
+    ],
+    "expect_files": []
+  }
+}

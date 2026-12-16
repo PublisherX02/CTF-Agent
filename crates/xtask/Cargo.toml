@@ -1,0 +1,20 @@
+[package]
+name = "ctfa-xtask"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[[bin]]
+name = "xtask"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+ctfa-core.workspace = true
+serde_json.workspace = true
+ctfa-student = { path = "../student" }
+sha2.workspace = true
+regex.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

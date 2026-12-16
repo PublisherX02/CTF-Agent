@@ -1,0 +1,33 @@
+{
+  "id": "sevenzip_pass",
+  "name": "7z: extract an archive with a password the challenge gave",
+  "category": "Files and images",
+  "summary": "Extracts a password-protected archive using a password found elsewhere in the challenge. It does not guess passwords.",
+  "binary": "7z",
+  "argv": [
+    "x",
+    "-y",
+    "-aou",
+    "-p{pass}",
+    "-o{workdir}/sevenzip-pass",
+    "{file}"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which archive?",
+      "kind": "file",
+      "required": true
+    },
+    {
+      "id": "pass",
+      "prompt": "Password?",
+      "kind": "text",
+      "default": ""
+    }
+  ],
+  "output_hint": "The files are saved in the sevenzip-pass folder of the output folder.",
+  "install_hint": "sudo apt install p7zip-full",
+  "license_note": "LGPL; separate program",
+  "command_verified": false
+}

@@ -1,0 +1,40 @@
+{
+  "id": "ffmpeg_frames",
+  "name": "ffmpeg: save one picture per second of a video",
+  "category": "Audio and video",
+  "summary": "Writes one still image per second to the output folder (frame_001.png, ...). A flag is sometimes shown in a single frame.",
+  "binary": "ffmpeg",
+  "argv": [
+    "-nostdin",
+    "-y",
+    "-loglevel",
+    "error",
+    "-i",
+    "{file}",
+    "-vf",
+    "fps=1",
+    "{workdir}/frame_%03d.png"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which video file?",
+      "kind": "file",
+      "required": true
+    }
+  ],
+  "output_hint": "Look through the pictures, or run the QR and text-reading tools on them.",
+  "install_hint": "sudo apt install ffmpeg",
+  "license_note": "LGPL/GPL; separate program",
+  "timeout_secs": 300,
+  "selftest": {
+    "answers": {
+      "file": "@video.mp4"
+    },
+    "expect": [],
+    "expect_files": [
+      "frame_001.png"
+    ]
+  },
+  "command_verified": true
+}

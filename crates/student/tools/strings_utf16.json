@@ -1,0 +1,36 @@
+{
+  "id": "strings_utf16",
+  "name": "strings: text stored as 16-bit characters",
+  "category": "First look",
+  "summary": "Finds readable text stored as 16-bit little-endian characters, common in Windows programs.",
+  "binary": "strings",
+  "argv": [
+    "-a",
+    "-e",
+    "l",
+    "-n",
+    "6",
+    "{file}"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which file?",
+      "kind": "file",
+      "required": true
+    }
+  ],
+  "output_hint": "Windows file names, registry paths and messages often hide here.",
+  "install_hint": "sudo apt install binutils",
+  "license_note": "GPL; separate program",
+  "selftest": {
+    "answers": {
+      "file": "@utf16.bin"
+    },
+    "expect": [
+      "flag{utf16_text}"
+    ],
+    "expect_files": []
+  },
+  "command_verified": true
+}

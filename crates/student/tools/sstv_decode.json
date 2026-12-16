@@ -1,0 +1,25 @@
+{
+  "id": "sstv_decode",
+  "name": "sstv: decode a slow-scan TV picture from audio",
+  "category": "Hidden data (stego)",
+  "summary": "Some audio files carry a picture as slow-scan television (SSTV) tones. This turns the sound back into a picture.",
+  "binary": "sstv",
+  "argv": [
+    "-d",
+    "{file}",
+    "-o",
+    "{workdir}/sstv-decoded.png"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which WAV file?",
+      "kind": "file",
+      "required": true
+    }
+  ],
+  "output_hint": "If the sound was SSTV, sstv-decoded.png appears in the output folder; open it and read the text or code in it.",
+  "install_hint": "pip install sstv",
+  "license_note": "MIT; separate program",
+  "command_verified": false
+}

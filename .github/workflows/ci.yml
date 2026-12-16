@@ -1,0 +1,23 @@
+name: ci
+# Run by hand from the Actions tab: the tools job builds the whole Kali image.
+on:
+  workflow_dispatch:
+
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup component add clippy rustfmt
+      - run: cargo fmt -p ctfa-student -p ctfa-xtask --check
+      - run: cargo clippy -p ctfa-student -p ctfa-xtask --all-targets -- -D warnings
+      - run: cargo test --workspace
+
+  tools:
+    # Builds the Kali image, runs every tool on the made-up challenges with the network off,
+    # and fails if any tool that has a test fails or a tool is missing.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f docker/Dockerfile.kali -t ctfa-student:kali .
+      - run: docker run --rm --network none ctfa-student:kali ctfa-student selftest --strict

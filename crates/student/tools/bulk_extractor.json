@@ -1,0 +1,42 @@
+{
+  "id": "bulk_extractor",
+  "name": "bulk_extractor: emails, URLs and numbers from raw data",
+  "category": "Forensics",
+  "summary": "Scans any file or image for email addresses, URLs, credit-card-like numbers and more, without needing a file system.",
+  "binary": "bulk_extractor",
+  "argv": [
+    "-o",
+    "{workdir}/{outname}",
+    "{file}"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which file or image?",
+      "kind": "file",
+      "required": true
+    },
+    {
+      "id": "outname",
+      "prompt": "Name for the results folder (must not exist yet)",
+      "kind": "text",
+      "default": "be_out",
+      "pattern": "^[A-Za-z0-9_]{1,40}$"
+    }
+  ],
+  "output_hint": "Open email.txt, url.txt and the other lists in the results folder.",
+  "install_hint": "sudo apt install bulk-extractor",
+  "license_note": "GPL for most code; separate program",
+  "timeout_secs": 300,
+  "selftest": {
+    "answers": {
+      "file": "@email.bin",
+      "outname": "be_selftest"
+    },
+    "expect": [],
+    "expect_files": [
+      "be_selftest/email.txt"
+    ]
+  },
+  "command_verified": true
+}

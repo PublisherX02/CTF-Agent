@@ -1,0 +1,41 @@
+{
+  "id": "ffmpeg_audio_wav",
+  "name": "ffmpeg: pull the sound out of a video as a WAV file",
+  "category": "Audio and video",
+  "summary": "Writes the audio track of a video or audio file to audio.wav in the output folder, so the tone and Morse listener and spectrogram tools can read it.",
+  "binary": "ffmpeg",
+  "argv": [
+    "-nostdin",
+    "-y",
+    "-loglevel",
+    "error",
+    "-i",
+    "{file}",
+    "-vn",
+    "-ac",
+    "1",
+    "{workdir}/audio.wav"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which audio or video file?",
+      "kind": "file",
+      "required": true
+    }
+  ],
+  "output_hint": "Next: the main menu item that listens for keypad tones and Morse, or the sox spectrogram.",
+  "install_hint": "sudo apt install ffmpeg",
+  "license_note": "LGPL/GPL; separate program",
+  "timeout_secs": 300,
+  "selftest": {
+    "answers": {
+      "file": "@video.mp4"
+    },
+    "expect": [],
+    "expect_files": [
+      "audio.wav"
+    ]
+  },
+  "command_verified": true
+}

@@ -1,0 +1,53 @@
+{
+  "id": "pdfid",
+  "name": "pdfid: suspicious parts of a PDF",
+  "category": "Files and images",
+  "summary": "Counts the PDF keywords that matter in analysis (JavaScript, embedded files, auto-open actions).",
+  "binary": "pdfid",
+  "argv": [
+    {
+      "if_yes": "allnames",
+      "add": [
+        "-a"
+      ]
+    },
+    {
+      "if_yes": "extra",
+      "add": [
+        "-e"
+      ]
+    },
+    "{file}"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which PDF?",
+      "kind": "file",
+      "required": true
+    },
+    {
+      "id": "allnames",
+      "prompt": "Show every name",
+      "kind": "yes_no"
+    },
+    {
+      "id": "extra",
+      "prompt": "Extra details",
+      "kind": "yes_no"
+    }
+  ],
+  "output_hint": "Non-zero /JS, /JavaScript, /EmbeddedFile or /OpenAction counts are worth following up with pdf-parser.",
+  "install_hint": "sudo apt install pdfid",
+  "license_note": "Public domain; separate program",
+  "selftest": {
+    "answers": {
+      "file": "@doc.pdf"
+    },
+    "expect": [
+      "pdf header"
+    ],
+    "expect_files": []
+  },
+  "command_verified": true
+}

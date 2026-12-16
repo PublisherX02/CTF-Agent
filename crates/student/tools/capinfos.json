@@ -1,0 +1,31 @@
+{
+  "id": "capinfos",
+  "name": "capinfos: summary of a packet capture",
+  "category": "Forensics",
+  "summary": "Prints the size, time span and packet count of a capture file.",
+  "binary": "capinfos",
+  "argv": [
+    "{file}"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which .pcap or .pcapng file?",
+      "kind": "file",
+      "required": true
+    }
+  ],
+  "output_hint": "A very short time span with many packets, or odd packet sizes, can point to a transfer.",
+  "install_hint": "sudo apt install tshark",
+  "license_note": "GPL; separate program",
+  "selftest": {
+    "answers": {
+      "file": "@capture.pcap"
+    },
+    "expect": [
+      "number of packets"
+    ],
+    "expect_files": []
+  },
+  "command_verified": true
+}

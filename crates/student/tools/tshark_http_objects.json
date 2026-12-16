@@ -1,0 +1,27 @@
+{
+  "id": "tshark_http_objects",
+  "name": "tshark: save the files sent over HTTP",
+  "category": "Forensics",
+  "summary": "Saves every file that was transferred over plain HTTP in a capture (pictures, archives, documents).",
+  "binary": "tshark",
+  "argv": [
+    "-r",
+    "{file}",
+    "-q",
+    "--export-objects",
+    "http,{workdir}/http-objects"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which .pcap or .pcapng file?",
+      "kind": "file",
+      "required": true
+    }
+  ],
+  "output_hint": "The files are saved in the http-objects folder of the output folder.",
+  "install_hint": "sudo apt install tshark",
+  "license_note": "GPL; separate program",
+  "timeout_secs": 120,
+  "command_verified": false
+}

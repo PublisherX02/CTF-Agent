@@ -1,0 +1,55 @@
+{
+  "id": "icat",
+  "name": "icat: read a file out of a disk image by its number",
+  "category": "Forensics",
+  "summary": "Prints the content of one file (also a deleted one) from a disk image, by the file number that fls shows.",
+  "binary": "icat",
+  "argv": [
+    {
+      "if_set": "offset",
+      "add": [
+        "-o",
+        "{offset}"
+      ]
+    },
+    {
+      "if_yes": "recover",
+      "add": [
+        "-r"
+      ]
+    },
+    "{file}",
+    "{inode}"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which disk image?",
+      "kind": "file",
+      "required": true
+    },
+    {
+      "id": "offset",
+      "prompt": "Partition start sector (empty if none)?",
+      "kind": "int",
+      "min": 0,
+      "max": 100000000000
+    },
+    {
+      "id": "inode",
+      "prompt": "File number (the number before the colon in fls output)?",
+      "kind": "text",
+      "required": true,
+      "pattern": "^[0-9]+(-[0-9]+)*$"
+    },
+    {
+      "id": "recover",
+      "prompt": "Try to recover a deleted file",
+      "kind": "yes_no"
+    }
+  ],
+  "output_hint": "Run the first-look tools on what comes out; save it with a name if you need it again.",
+  "install_hint": "sudo apt install sleuthkit",
+  "license_note": "IPL, GPL and others; separate program",
+  "command_verified": false
+}

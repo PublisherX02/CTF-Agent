@@ -1,0 +1,32 @@
+{
+  "id": "unzip_list",
+  "name": "unzip: list what is inside a ZIP",
+  "category": "Files and images",
+  "summary": "Lists the files inside a ZIP archive without extracting them.",
+  "binary": "unzip",
+  "argv": [
+    "-l",
+    "{file}"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which ZIP file?",
+      "kind": "file",
+      "required": true
+    }
+  ],
+  "output_hint": "Odd file names, nested archives and large files with small names are worth a look.",
+  "install_hint": "sudo apt install unzip",
+  "license_note": "Info-ZIP licence; separate program",
+  "command_verified": true,
+  "selftest": {
+    "answers": {
+      "file": "@archive.zip"
+    },
+    "expect": [
+      "hint.txt"
+    ],
+    "expect_files": []
+  }
+}

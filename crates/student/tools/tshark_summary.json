@@ -1,0 +1,109 @@
+{
+  "id": "tshark_summary",
+  "name": "tshark: read a packet capture",
+  "category": "Forensics",
+  "summary": "Reads a saved .pcap or .pcapng file (never live traffic) and prints a summary.",
+  "binary": "tshark",
+  "argv": [
+    "-r",
+    "{file}",
+    "-q",
+    {
+      "by_choice": "view"
+    },
+    {
+      "if_set": "filter",
+      "add": [
+        "-Y",
+        "{filter}"
+      ]
+    },
+    {
+      "if_set": "count",
+      "add": [
+        "-c",
+        "{count}"
+      ]
+    }
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which .pcap or .pcapng file?",
+      "kind": "file",
+      "required": true
+    },
+    {
+      "id": "view",
+      "prompt": "What do you want to see?",
+      "kind": "choice",
+      "default": "protocols",
+      "choices": [
+        "protocols",
+        "tcp_conversations",
+        "udp_conversations",
+        "dns_names",
+        "http_requests"
+      ],
+      "emit_by_choice": {
+        "protocols": [
+          "-z",
+          "io,phs"
+        ],
+        "tcp_conversations": [
+          "-z",
+          "conv,tcp"
+        ],
+        "udp_conversations": [
+          "-z",
+          "conv,udp"
+        ],
+        "dns_names": [
+          "-Y",
+          "dns",
+          "-T",
+          "fields",
+          "-e",
+          "dns.qry.name"
+        ],
+        "http_requests": [
+          "-Y",
+          "http.request",
+          "-T",
+          "fields",
+          "-e",
+          "http.host",
+          "-e",
+          "http.request.uri"
+        ]
+      }
+    },
+    {
+      "id": "filter",
+      "prompt": "Show only packets matching (for example http or tcp.port==80)",
+      "kind": "text"
+    },
+    {
+      "id": "count",
+      "prompt": "Stop after this many packets",
+      "kind": "int",
+      "min": 1,
+      "max": 1000000
+    }
+  ],
+  "output_hint": "Start with protocols, then look at the conversation or request list for the odd one out.",
+  "install_hint": "sudo apt install tshark",
+  "license_note": "GPL; separate program",
+  "timeout_secs": 120,
+  "command_verified": true,
+  "selftest": {
+    "answers": {
+      "file": "@capture.pcap",
+      "view": "protocols"
+    },
+    "expect": [
+      "http"
+    ],
+    "expect_files": []
+  }
+}

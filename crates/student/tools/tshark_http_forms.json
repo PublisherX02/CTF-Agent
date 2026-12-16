@@ -1,0 +1,38 @@
+{
+  "id": "tshark_http_forms",
+  "name": "tshark: the bodies of HTTP POST requests",
+  "category": "Forensics",
+  "summary": "Prints what was sent in each POST request (form fields, uploads). Values hidden in repeated forms show up as a list.",
+  "binary": "tshark",
+  "argv": [
+    "-r",
+    "{file}",
+    "-Y",
+    "http.request.method == \"POST\"",
+    "-T",
+    "fields",
+    "-e",
+    "frame.number",
+    "-e",
+    "http.request.uri",
+    "-e",
+    "urlencoded-form.key",
+    "-e",
+    "urlencoded-form.value",
+    "-e",
+    "http.file_data"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which .pcap or .pcapng file?",
+      "kind": "file",
+      "required": true
+    }
+  ],
+  "output_hint": "Look for values that repeat, change slowly or look like encoded data.",
+  "install_hint": "sudo apt install tshark",
+  "license_note": "GPL; separate program",
+  "timeout_secs": 120,
+  "command_verified": false
+}

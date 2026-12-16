@@ -1,0 +1,34 @@
+{
+  "id": "upx_unpack",
+  "name": "upx: unpack a UPX-packed program",
+  "category": "Reverse engineering",
+  "summary": "Writes an unpacked copy as unpacked.bin in the output folder. The program is not run.",
+  "binary": "upx",
+  "argv": [
+    "-d",
+    "-o",
+    "{workdir}/unpacked.bin",
+    "{file}"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which packed program?",
+      "kind": "file",
+      "required": true
+    }
+  ],
+  "output_hint": "Run strings, rizin or Ghidra on unpacked.bin.",
+  "install_hint": "sudo apt install upx-ucl",
+  "license_note": "GPL with exception; separate program",
+  "selftest": {
+    "answers": {
+      "file": "@prog_packed"
+    },
+    "expect": [],
+    "expect_files": [
+      "unpacked.bin"
+    ]
+  },
+  "command_verified": true
+}

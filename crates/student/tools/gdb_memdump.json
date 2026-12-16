@@ -1,0 +1,39 @@
+{
+  "id": "gdb_memdump",
+  "name": "gdb: run the program and list the text it builds in memory",
+  "category": "Reverse engineering",
+  "summary": "RUNS the program under gdb, stops it just before it exits and lists the text strings in its memory that are not in the program file. Text that a program decodes or computes while it runs (a hidden message, a password, sometimes the flag) shows up here even if the program never prints it.",
+  "warning": "This starts the program. Use it only on challenge files inside your VM.",
+  "binary": "gdb",
+  "argv": [
+    "-batch",
+    "-nx",
+    "-q",
+    "{file}",
+    "-x",
+    "{support}/dump_mem.py"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which program?",
+      "kind": "file",
+      "required": true
+    }
+  ],
+  "output_hint": "Lines start with RUNTIME-STRING. A string that looks like flag{...} is the flag. Others may be a key, a password or the flag body: try them as the program's input.",
+  "install_hint": "sudo apt install gdb",
+  "license_note": "GPL; separate program",
+  "timeout_secs": 40,
+  "selftest": {
+    "answers": {
+      "file": "@prog_rt"
+    },
+    "expect": [
+      "flag{built_at_runtime}",
+      "DUMP-END"
+    ],
+    "expect_files": []
+  },
+  "command_verified": true
+}

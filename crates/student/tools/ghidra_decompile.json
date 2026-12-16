@@ -1,0 +1,41 @@
+{
+  "id": "ghidra_decompile",
+  "name": "Ghidra: decompile every function to C-like code",
+  "category": "Reverse engineering",
+  "summary": "Imports the program into Ghidra in headless mode, analyses it and prints C-like source for every function. The program is never run. Slow on large files.",
+  "binary": "analyzeHeadless",
+  "argv": [
+    "{workdir}",
+    "ctfa_ghidra",
+    "-import",
+    "{file}",
+    "-scriptPath",
+    "{support}",
+    "-postScript",
+    "DecompileAll.java",
+    "-deleteProject"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which program?",
+      "kind": "file",
+      "required": true
+    }
+  ],
+  "output_hint": "Search the output for strcmp, memcmp or strings that look like passwords, then read the function around them.",
+  "install_hint": "sudo apt install ghidra",
+  "license_note": "Apache-2.0; separate program",
+  "timeout_secs": 900,
+  "selftest": {
+    "answers": {
+      "file": "@prog"
+    },
+    "expect": [
+      "s3cr3t_pw",
+      "decompiled"
+    ],
+    "expect_files": []
+  },
+  "command_verified": true
+}

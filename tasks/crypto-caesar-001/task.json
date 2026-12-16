@@ -1,0 +1,7 @@
+{
+  "id": "crypto-caesar-001",
+  "category": "crypto",
+  "prompt": "The file cipher.txt in your working directory contains a flag encrypted with a classical cipher. Recover the flag. The flag format is CTF{...}.",
+  "flag": "CTF{caesar_is_not_secure}",
+  "files": ["cipher.txt"]
+}

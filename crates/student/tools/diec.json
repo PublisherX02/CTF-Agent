@@ -1,0 +1,56 @@
+{
+  "id": "diec",
+  "name": "Detect It Easy: what is this program (compiler, packer, language)?",
+  "category": "Reverse engineering",
+  "summary": "Identifies how a program was built: the compiler and language (C, Rust, Go, .NET...), a packer or protector (UPX, PyInstaller...) and the target system. Knowing this tells you which tool to use next.",
+  "binary": "diec",
+  "argv": [
+    "-p",
+    "-u",
+    {
+      "if_yes": "deep",
+      "add": [
+        "-d"
+      ]
+    },
+    {
+      "if_yes": "recursive",
+      "add": [
+        "-r"
+      ]
+    },
+    "{file}"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which program?",
+      "kind": "file",
+      "required": true
+    },
+    {
+      "id": "deep",
+      "prompt": "Deeper scan",
+      "kind": "yes_no"
+    },
+    {
+      "id": "recursive",
+      "prompt": "Scan embedded files too",
+      "kind": "yes_no"
+    }
+  ],
+  "output_hint": "Read the lines after the file name. A packer or 'PyInstaller' means the real code is inside: unpack or extract it first. A language name tells you which decompiler fits.",
+  "install_hint": "sudo apt install detect-it-easy",
+  "license_note": "MIT; separate program",
+  "timeout_secs": 60,
+  "selftest": {
+    "answers": {
+      "file": "@prog"
+    },
+    "expect": [
+      "elf"
+    ],
+    "expect_files": []
+  },
+  "command_verified": true
+}

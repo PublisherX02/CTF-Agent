@@ -1,0 +1,31 @@
+{
+  "id": "mmls",
+  "name": "mmls: partitions of a disk image",
+  "category": "Forensics",
+  "summary": "Lists the partitions inside a raw disk image.",
+  "binary": "mmls",
+  "argv": [
+    "{file}"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which disk image?",
+      "kind": "file",
+      "required": true
+    }
+  ],
+  "output_hint": "Note the start sector of the partition you want, then use fls on the same image.",
+  "install_hint": "sudo apt install sleuthkit",
+  "license_note": "IPL, GPL and others; separate program",
+  "command_verified": true,
+  "selftest": {
+    "answers": {
+      "file": "@disk.img"
+    },
+    "expect": [
+      "dos partition table"
+    ],
+    "expect_files": []
+  }
+}

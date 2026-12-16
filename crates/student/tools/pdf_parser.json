@@ -1,0 +1,79 @@
+{
+  "id": "pdf_parser",
+  "name": "pdf-parser: look inside the PDF objects",
+  "category": "Files and images",
+  "summary": "Lists the objects of a PDF so you can find streams, scripts and attachments.",
+  "binary": "pdf-parser",
+  "argv": [
+    {
+      "if_set": "search",
+      "add": [
+        "--search",
+        "{search}"
+      ]
+    },
+    {
+      "if_set": "object",
+      "add": [
+        "--object",
+        "{object}"
+      ]
+    },
+    {
+      "if_yes": "unpack",
+      "add": [
+        "-f"
+      ]
+    },
+    {
+      "if_yes": "raw",
+      "add": [
+        "-w"
+      ]
+    },
+    "{file}"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which PDF?",
+      "kind": "file",
+      "required": true
+    },
+    {
+      "id": "search",
+      "prompt": "Objects containing this text",
+      "kind": "text"
+    },
+    {
+      "id": "object",
+      "prompt": "Only this object number",
+      "kind": "int",
+      "min": 0,
+      "max": 1000000
+    },
+    {
+      "id": "unpack",
+      "prompt": "Decompress the streams",
+      "kind": "yes_no"
+    },
+    {
+      "id": "raw",
+      "prompt": "Raw output",
+      "kind": "yes_no"
+    }
+  ],
+  "output_hint": "Look for objects with /Filter, /JS, /EmbeddedFile or very large streams.",
+  "install_hint": "sudo apt install pdf-parser",
+  "license_note": "Public domain; separate program",
+  "selftest": {
+    "answers": {
+      "file": "@doc.pdf"
+    },
+    "expect": [
+      "obj"
+    ],
+    "expect_files": []
+  },
+  "command_verified": true
+}

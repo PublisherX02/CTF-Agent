@@ -1,0 +1,65 @@
+{
+  "id": "nm",
+  "name": "nm: names inside a program",
+  "category": "Reverse engineering",
+  "summary": "Lists the function and variable names stored in a program.",
+  "binary": "nm",
+  "argv": [
+    "-C",
+    {
+      "if_yes": "dynamic",
+      "add": [
+        "-D"
+      ]
+    },
+    {
+      "if_yes": "byaddress",
+      "add": [
+        "-n"
+      ]
+    },
+    {
+      "if_yes": "undefined",
+      "add": [
+        "-u"
+      ]
+    },
+    "{file}"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which program?",
+      "kind": "file",
+      "required": true
+    },
+    {
+      "id": "dynamic",
+      "prompt": "Names taken from libraries",
+      "kind": "yes_no"
+    },
+    {
+      "id": "byaddress",
+      "prompt": "Sort by address",
+      "kind": "yes_no"
+    },
+    {
+      "id": "undefined",
+      "prompt": "Only names defined elsewhere",
+      "kind": "yes_no"
+    }
+  ],
+  "output_hint": "If names like check_password or win remain, the program was not stripped: start there.",
+  "install_hint": "sudo apt install binutils",
+  "license_note": "GPL; separate program",
+  "selftest": {
+    "answers": {
+      "file": "@prog"
+    },
+    "expect": [
+      "main"
+    ],
+    "expect_files": []
+  },
+  "command_verified": true
+}

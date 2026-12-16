@@ -1,0 +1,34 @@
+{
+  "id": "unzip_extract",
+  "name": "unzip: extract a ZIP into the output folder",
+  "category": "Files and images",
+  "summary": "Extracts every file of a ZIP archive into the output folder so the next tool can look at them.",
+  "binary": "unzip",
+  "argv": [
+    "-o",
+    "{file}",
+    "-d",
+    "{workdir}/unzipped"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which ZIP file?",
+      "kind": "file",
+      "required": true
+    }
+  ],
+  "output_hint": "Open the extracted files from the output folder with the first-look tools.",
+  "install_hint": "sudo apt install unzip",
+  "license_note": "Info-ZIP licence; separate program",
+  "selftest": {
+    "answers": {
+      "file": "@archive.zip"
+    },
+    "expect": [],
+    "expect_files": [
+      "unzipped/hint.txt"
+    ]
+  },
+  "command_verified": true
+}

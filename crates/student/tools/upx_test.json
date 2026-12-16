@@ -1,0 +1,32 @@
+{
+  "id": "upx_test",
+  "name": "upx: is this program packed with UPX?",
+  "category": "Reverse engineering",
+  "summary": "Tests whether a program is compressed with UPX. Packed programs hide their strings and code until unpacked.",
+  "binary": "upx",
+  "argv": [
+    "-t",
+    "{file}"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which program?",
+      "kind": "file",
+      "required": true
+    }
+  ],
+  "output_hint": "If it says OK it is UPX-packed: run the unpack entry, then analyse the unpacked file.",
+  "install_hint": "sudo apt install upx-ucl",
+  "license_note": "GPL with exception; separate program",
+  "selftest": {
+    "answers": {
+      "file": "@prog_packed"
+    },
+    "expect": [
+      "ok"
+    ],
+    "expect_files": []
+  },
+  "command_verified": true
+}

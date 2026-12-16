@@ -1,0 +1,42 @@
+{
+  "id": "mediainfo",
+  "name": "mediainfo: audio and video details",
+  "category": "Files and images",
+  "summary": "Prints the technical details and tags of an audio or video file.",
+  "binary": "mediainfo",
+  "argv": [
+    {
+      "if_yes": "full",
+      "add": [
+        "-f"
+      ]
+    },
+    "{file}"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which audio or video file?",
+      "kind": "file",
+      "required": true
+    },
+    {
+      "id": "full",
+      "prompt": "Every field",
+      "kind": "yes_no"
+    }
+  ],
+  "output_hint": "Odd tags, comments and a length that does not match the content are worth a look.",
+  "install_hint": "sudo apt install mediainfo",
+  "license_note": "BSD; separate program",
+  "selftest": {
+    "answers": {
+      "file": "@tone.wav"
+    },
+    "expect": [
+      "wave"
+    ],
+    "expect_files": []
+  },
+  "command_verified": true
+}

@@ -1,0 +1,32 @@
+{
+  "id": "pyinstxtractor",
+  "name": "pyinstxtractor: take a Python program apart (PyInstaller)",
+  "category": "Reverse engineering",
+  "summary": "Many 'programs' are Python scripts packed into one file with PyInstaller. This unpacks the file into its compiled Python (.pyc) modules. The name of the script is among them; strings in it often hold the flag or the check.",
+  "binary": "pyinstxtractor",
+  "argv": [
+    "{file}"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which program?",
+      "kind": "file",
+      "required": true
+    }
+  ],
+  "output_hint": "The extracted folder ends with _extracted. Look for the .pyc file named like the challenge: its text strings (the strings entry) and its code show what the program checks.",
+  "install_hint": "sudo apt install pyinstxtractor",
+  "license_note": "GPL; separate program",
+  "timeout_secs": 60,
+  "selftest": {
+    "answers": {
+      "file": "@pyi_prog"
+    },
+    "expect": [
+      "Successfully extracted"
+    ],
+    "expect_files": []
+  },
+  "command_verified": true
+}

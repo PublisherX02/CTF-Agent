@@ -1,0 +1,35 @@
+{
+  "id": "openssl_x509",
+  "name": "openssl: show a certificate",
+  "category": "Crypto and decoding",
+  "summary": "Prints the subject, issuer, dates and extensions of an X.509 certificate.",
+  "binary": "openssl",
+  "argv": [
+    "x509",
+    "-in",
+    "{file}",
+    "-text",
+    "-noout"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which certificate (PEM) file?",
+      "kind": "file",
+      "required": true
+    }
+  ],
+  "output_hint": "Names and extension fields are sometimes used to carry hints.",
+  "install_hint": "sudo apt install openssl",
+  "license_note": "Apache-2.0; separate program",
+  "selftest": {
+    "answers": {
+      "file": "@cert.pem"
+    },
+    "expect": [
+      "flag{cert_cn}"
+    ],
+    "expect_files": []
+  },
+  "command_verified": true
+}

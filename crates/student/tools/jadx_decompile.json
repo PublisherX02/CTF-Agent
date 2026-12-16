@@ -1,0 +1,25 @@
+{
+  "id": "jadx_decompile",
+  "name": "jadx: turn an Android app into Java",
+  "category": "Reverse engineering",
+  "summary": "Decompiles an APK or DEX file to Java source in the output folder. The app is never run.",
+  "binary": "jadx",
+  "argv": [
+    "-d",
+    "{workdir}/jadx_out",
+    "{file}"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which .apk or .dex file?",
+      "kind": "file",
+      "required": true
+    }
+  ],
+  "output_hint": "Search the sources for hard-coded keys, URLs and flag-like strings.",
+  "install_hint": "sudo apt install jadx",
+  "license_note": "Apache-2.0; separate program",
+  "timeout_secs": 600,
+  "command_verified": false
+}

@@ -1,0 +1,66 @@
+{
+  "id": "strings",
+  "name": "strings: readable text inside a file",
+  "category": "First look",
+  "summary": "Prints runs of readable characters. Flags, passwords and hints are often stored as plain text.",
+  "binary": "strings",
+  "argv": [
+    "-a",
+    "-n",
+    "{minlen}",
+    {
+      "by_choice": "offsets"
+    },
+    "{file}"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which file?",
+      "kind": "file",
+      "required": true
+    },
+    {
+      "id": "minlen",
+      "prompt": "Shortest string to show (characters)?",
+      "kind": "int",
+      "default": "6",
+      "min": 3,
+      "max": 50
+    },
+    {
+      "id": "offsets",
+      "prompt": "Show where each text is",
+      "kind": "choice",
+      "choices": [
+        "no",
+        "hex",
+        "decimal"
+      ],
+      "emit_by_choice": {
+        "no": [],
+        "hex": [
+          "-t",
+          "x"
+        ],
+        "decimal": [
+          "-t",
+          "d"
+        ]
+      }
+    }
+  ],
+  "output_hint": "Search the output for the flag format of your CTF, for example CTF{ or flag{.",
+  "install_hint": "sudo apt install binutils",
+  "license_note": "GPL; separate program",
+  "command_verified": true,
+  "selftest": {
+    "answers": {
+      "file": "@cat.png"
+    },
+    "expect": [
+      "CTF{png_trailer_flag}"
+    ],
+    "expect_files": []
+  }
+}

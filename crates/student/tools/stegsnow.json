@@ -1,0 +1,46 @@
+{
+  "id": "stegsnow",
+  "name": "stegsnow: read text hidden in spaces and tabs",
+  "category": "Hidden data (stego)",
+  "summary": "Extracts a message hidden in the trailing spaces and tabs of a text file (SNOW). Give a password only if you know it.",
+  "binary": "stegsnow",
+  "argv": [
+    "-C",
+    {
+      "if_set": "pass",
+      "add": [
+        "-p",
+        "{pass}"
+      ]
+    },
+    "{file}"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which text file?",
+      "kind": "file",
+      "required": true
+    },
+    {
+      "id": "pass",
+      "prompt": "Password (empty if none is known)?",
+      "kind": "text",
+      "default": ""
+    }
+  ],
+  "output_hint": "Nothing printed usually means no hidden message, or a password is needed.",
+  "install_hint": "sudo apt install stegsnow",
+  "license_note": "Apache-2.0; separate program",
+  "selftest": {
+    "answers": {
+      "file": "@snow.txt",
+      "pass": ""
+    },
+    "expect": [
+      "flag{snow_ok}"
+    ],
+    "expect_files": []
+  },
+  "command_verified": true
+}

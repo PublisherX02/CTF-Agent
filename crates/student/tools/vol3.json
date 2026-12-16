@@ -1,0 +1,43 @@
+{
+  "id": "vol3",
+  "name": "Volatility 3: analyse a memory dump",
+  "category": "Forensics",
+  "summary": "Runs one Volatility 3 plugin on a saved memory image. Pick a plugin from the list.",
+  "binary": "vol",
+  "argv": [
+    "-f",
+    "{file}",
+    "{plugin}"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which memory image?",
+      "kind": "file",
+      "required": true
+    },
+    {
+      "id": "plugin",
+      "prompt": "Which plugin?",
+      "kind": "choice",
+      "default": "windows.info",
+      "choices": [
+        "windows.info",
+        "windows.pslist",
+        "windows.pstree",
+        "windows.cmdline",
+        "windows.netscan",
+        "windows.filescan",
+        "windows.hashdump",
+        "linux.pslist",
+        "linux.bash",
+        "banners.Banners"
+      ]
+    }
+  ],
+  "output_hint": "Start with windows.info (or banners.Banners for Linux) to learn the system, then list processes.",
+  "install_hint": "pip install volatility3",
+  "license_note": "Volatility Software License (not OSI-approved); separate program",
+  "timeout_secs": 600,
+  "command_verified": false
+}

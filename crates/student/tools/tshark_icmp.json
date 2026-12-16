@@ -1,0 +1,42 @@
+{
+  "id": "tshark_icmp",
+  "name": "tshark: ICMP packets with their TTL and payload",
+  "category": "Forensics",
+  "summary": "Lists ping packets with source, TTL and payload. Data can ride in the payload or in the TTL value.",
+  "binary": "tshark",
+  "argv": [
+    "-r",
+    "{file}",
+    "-Y",
+    "icmp",
+    "-T",
+    "fields",
+    "-e",
+    "ip.src",
+    "-e",
+    "ip.ttl",
+    "-e",
+    "data.data"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which .pcap file?",
+      "kind": "file",
+      "required": true
+    }
+  ],
+  "output_hint": "If the TTL numbers look like ASCII codes (65-122), read them as letters.",
+  "install_hint": "sudo apt install tshark",
+  "license_note": "GPL; separate program",
+  "selftest": {
+    "answers": {
+      "file": "@capture2.pcap"
+    },
+    "expect": [
+      "73"
+    ],
+    "expect_files": []
+  },
+  "command_verified": true
+}

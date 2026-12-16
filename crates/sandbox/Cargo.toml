@@ -1,0 +1,9 @@
+[package]
+name = "ctfa-sandbox"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+ctfa-core.workspace = true
+tempfile.workspace = true

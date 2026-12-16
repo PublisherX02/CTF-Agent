@@ -1,0 +1,34 @@
+{
+  "id": "rsactftool",
+  "name": "RsaCtfTool: weak RSA keys",
+  "category": "Crypto and decoding",
+  "summary": "Tries known attacks on a public RSA key (small exponent, close primes, shared factors). Check the options with --help on your install.",
+  "binary": "RsaCtfTool",
+  "argv": [
+    "--publickey",
+    "{file}",
+    "--private"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which public key file?",
+      "kind": "file",
+      "required": true
+    }
+  ],
+  "output_hint": "If it recovers a private key, use it to decrypt the challenge's ciphertext.",
+  "install_hint": "see the RsaCtfTool README",
+  "license_note": "MIT; separate program",
+  "timeout_secs": 300,
+  "command_verified": true,
+  "selftest": {
+    "answers": {
+      "file": "@rsa_pub.pem"
+    },
+    "expect": [
+      "BEGIN RSA PRIVATE KEY"
+    ],
+    "expect_files": []
+  }
+}

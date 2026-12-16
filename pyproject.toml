@@ -1,0 +1,26 @@
+# pip package for ctfa-student: the Rust program shipped as a wheel (maturin "bin" bindings).
+# Build on Linux:  pip install maturin && maturin build --release
+# No licence is declared yet: the owner has not chosen one, so do not publish this to PyPI.
+[build-system]
+requires = ["maturin>=1.7,<2"]
+build-backend = "maturin"
+
+[project]
+name = "ctfa-student"
+version = "0.1.0"
+description = "Offline, rule-based helper for CTF students: menu, triage and automatic search"
+readme = "README-student.md"
+requires-python = ">=3.10"
+classifiers = ["Environment :: Console", "Operating System :: POSIX :: Linux", "Private :: Do Not Upload"]
+dependencies = ["pillow>=10"]
+
+[project.optional-dependencies]
+crypto = ["pycryptodome>=3.20", "sympy>=1.12"]
+# angr 10 needs Python 3.12 or newer; on older Python only the z3 parts work.
+rev = ["z3-solver>=4.12", "angr==10.0.8; python_version >= '3.12'", "capstone<6"]
+all = ["ctfa-student[crypto,rev]"]
+
+[tool.maturin]
+manifest-path = "crates/student/Cargo.toml"
+bindings = "bin"
+strip = true

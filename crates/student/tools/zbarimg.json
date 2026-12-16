@@ -1,0 +1,32 @@
+{
+  "id": "zbarimg",
+  "name": "zbarimg: read QR codes and barcodes",
+  "category": "Hidden data (stego)",
+  "summary": "Decodes QR codes and barcodes found in an image.",
+  "binary": "zbarimg",
+  "argv": [
+    "--raw",
+    "{file}"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which image?",
+      "kind": "file",
+      "required": true
+    }
+  ],
+  "output_hint": "The decoded text is printed. It may itself be encoded: try the decode menu.",
+  "install_hint": "sudo apt install zbar-tools",
+  "license_note": "LGPL; separate program",
+  "selftest": {
+    "answers": {
+      "file": "@qr.png"
+    },
+    "expect": [
+      "flag{qr_ok}"
+    ],
+    "expect_files": []
+  },
+  "command_verified": true
+}

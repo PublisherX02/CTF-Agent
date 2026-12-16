@@ -1,0 +1,43 @@
+{
+  "id": "pngcheck",
+  "name": "pngcheck: check a PNG for damage or extras",
+  "category": "Files and images",
+  "summary": "Verifies every chunk of a PNG image and reports errors or data after the end of the image.",
+  "binary": "pngcheck",
+  "argv": [
+    "-v",
+    {
+      "if_yes": "text",
+      "add": [
+        "-t"
+      ]
+    },
+    "{file}"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which PNG file?",
+      "kind": "file",
+      "required": true
+    },
+    {
+      "id": "text",
+      "prompt": "Print the text stored in the picture",
+      "kind": "yes_no"
+    }
+  ],
+  "output_hint": "Errors, wrong sizes or extra chunks often mean the image was edited to hide something.",
+  "install_hint": "sudo apt install pngcheck",
+  "license_note": "MIT-style; separate program",
+  "command_verified": true,
+  "selftest": {
+    "answers": {
+      "file": "@cat.png"
+    },
+    "expect": [
+      "IEND"
+    ],
+    "expect_files": []
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "id": "nth",
+  "name": "name-that-hash: what kind of hash is this?",
+  "category": "Crypto and decoding",
+  "summary": "Guesses the hash algorithm from the hash text. It does not crack anything.",
+  "binary": "nth",
+  "argv": [
+    "--text",
+    "{hash}"
+  ],
+  "params": [
+    {
+      "id": "hash",
+      "prompt": "Paste the hash",
+      "kind": "text",
+      "required": true,
+      "pattern": "^[A-Za-z0-9$./=+:-]{8,200}$"
+    }
+  ],
+  "output_hint": "A hash length of 32 hex characters is often MD5, 40 SHA-1, 64 SHA-256.",
+  "install_hint": "pip install name-that-hash",
+  "license_note": "GPL-3.0; separate program",
+  "command_verified": true,
+  "selftest": {
+    "answers": {
+      "hash": "5f4dcc3b5aa765d61d8327deb882cf99"
+    },
+    "expect": [
+      "md5"
+    ],
+    "expect_files": []
+  }
+}

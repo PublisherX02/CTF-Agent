@@ -1,0 +1,48 @@
+{
+  "id": "tsk_recover",
+  "name": "tsk_recover: copy every file out of a disk image, deleted ones too",
+  "category": "Forensics",
+  "summary": "Recovers all files from a file system image (ext, FAT, NTFS), including deleted ones, into the output folder.",
+  "binary": "tsk_recover",
+  "argv": [
+    "-e",
+    {
+      "if_set": "offset",
+      "add": [
+        "-o",
+        "{offset}"
+      ]
+    },
+    "{file}",
+    "{workdir}/recovered"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which disk image?",
+      "kind": "file",
+      "required": true
+    },
+    {
+      "id": "offset",
+      "prompt": "Partition start sector (empty if the image is one file system)?",
+      "kind": "int",
+      "min": 0,
+      "max": 100000000000
+    }
+  ],
+  "output_hint": "Look through the recovered files, especially hidden, odd or empty-looking ones.",
+  "install_hint": "sudo apt install sleuthkit",
+  "license_note": "IPL, GPL and others; separate program",
+  "timeout_secs": 300,
+  "selftest": {
+    "answers": {
+      "file": "@fs.img"
+    },
+    "expect": [],
+    "expect_files": [
+      "recovered/note.txt"
+    ]
+  },
+  "command_verified": true
+}

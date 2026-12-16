@@ -1,0 +1,46 @@
+{
+  "id": "tesseract",
+  "name": "tesseract: read text from a picture (OCR)",
+  "category": "Hidden data (stego)",
+  "summary": "Reads printed text out of an image.",
+  "binary": "tesseract",
+  "argv": [
+    "{file}",
+    "stdout",
+    {
+      "if_set": "psm",
+      "add": [
+        "--psm",
+        "{psm}"
+      ]
+    }
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which image?",
+      "kind": "file",
+      "required": true
+    },
+    {
+      "id": "psm",
+      "prompt": "Page layout mode (6 = one block, 7 = one line)",
+      "kind": "int",
+      "min": 0,
+      "max": 13
+    }
+  ],
+  "output_hint": "OCR makes mistakes: check letters that look alike (0 and O, 1 and l).",
+  "install_hint": "sudo apt install tesseract-ocr",
+  "license_note": "Apache-2.0; separate program",
+  "selftest": {
+    "answers": {
+      "file": "@text.png"
+    },
+    "expect": [
+      "flag"
+    ],
+    "expect_files": []
+  },
+  "command_verified": true
+}

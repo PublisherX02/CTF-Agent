@@ -1,0 +1,32 @@
+{
+  "id": "factor",
+  "name": "factor: split a number into primes",
+  "category": "Crypto and decoding",
+  "summary": "Factors a whole number (up to about 38 digits). For bigger numbers use RsaCtfTool.",
+  "binary": "factor",
+  "argv": [
+    "{number}"
+  ],
+  "params": [
+    {
+      "id": "number",
+      "prompt": "Which number?",
+      "kind": "text",
+      "required": true,
+      "pattern": "^[0-9]{1,38}$"
+    }
+  ],
+  "output_hint": "Small factors are a sign of a weak key. Primes that are close together can also be factored: try RsaCtfTool.",
+  "install_hint": "part of coreutils",
+  "license_note": "GPL; separate program",
+  "selftest": {
+    "answers": {
+      "number": "9009"
+    },
+    "expect": [
+      "3 3 7 11 13"
+    ],
+    "expect_files": []
+  },
+  "command_verified": true
+}

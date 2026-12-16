@@ -1,0 +1,20 @@
+[package]
+name = "ctfa-dev"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+ctfa-agent.workspace = true
+ctfa-core.workspace = true
+ctfa-llm.workspace = true
+ctfa-sandbox.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true
+wait-timeout.workspace = true
+
+[[bin]]
+name = "ctf-agent"
+path = "src/main.rs"

@@ -1,0 +1,58 @@
+{
+  "id": "foremost",
+  "name": "foremost: carve files out of raw data",
+  "category": "Forensics",
+  "summary": "Recovers files (images, archives, documents) from a disk image or any binary blob by their signatures.",
+  "binary": "foremost",
+  "argv": [
+    "-i",
+    "{file}",
+    "-o",
+    "{workdir}/foremost",
+    {
+      "if_set": "types",
+      "add": [
+        "-t",
+        "{types}"
+      ]
+    },
+    {
+      "if_yes": "verbose",
+      "add": [
+        "-v"
+      ]
+    }
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which file or image?",
+      "kind": "file",
+      "required": true
+    },
+    {
+      "id": "types",
+      "prompt": "Only these file types (for example jpg,png,zip)",
+      "kind": "text"
+    },
+    {
+      "id": "verbose",
+      "prompt": "Explain what it does",
+      "kind": "yes_no"
+    }
+  ],
+  "output_hint": "Recovered files are in a foremost folder inside the output folder.",
+  "install_hint": "sudo apt install foremost",
+  "license_note": "Public domain; separate program",
+  "timeout_secs": 300,
+  "selftest": {
+    "answers": {
+      "file": "@layered.png"
+    },
+    "expect": [],
+    "expect_files": [
+      "foremost/audit.txt"
+    ]
+  },
+  "command_verified": true
+}

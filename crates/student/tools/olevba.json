@@ -1,0 +1,44 @@
+{
+  "id": "olevba",
+  "name": "olevba: macros in Office documents",
+  "category": "Files and images",
+  "summary": "Extracts and shows the macros inside Word, Excel and PowerPoint files without running them.",
+  "binary": "olevba",
+  "argv": [
+    {
+      "if_yes": "decode",
+      "add": [
+        "--decode"
+      ]
+    },
+    {
+      "if_yes": "deobf",
+      "add": [
+        "--deobf"
+      ]
+    },
+    "{file}"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which Office document?",
+      "kind": "file",
+      "required": true
+    },
+    {
+      "id": "decode",
+      "prompt": "Decode hidden strings",
+      "kind": "yes_no"
+    },
+    {
+      "id": "deobf",
+      "prompt": "Undo simple obfuscation",
+      "kind": "yes_no"
+    }
+  ],
+  "output_hint": "Look for long encoded strings and suspicious keywords it highlights.",
+  "install_hint": "sudo apt install python3-oletools",
+  "license_note": "BSD-style; separate program",
+  "command_verified": false
+}

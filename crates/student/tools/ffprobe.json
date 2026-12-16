@@ -1,0 +1,45 @@
+{
+  "id": "ffprobe",
+  "name": "ffprobe: everything about an audio or video file",
+  "category": "Audio and video",
+  "summary": "Prints the container, every stream (audio, video, subtitles, attachments) and all tags of a media file.",
+  "binary": "ffprobe",
+  "argv": [
+    "-hide_banner",
+    "-show_format",
+    "-show_streams",
+    {
+      "if_yes": "chapters",
+      "add": [
+        "-show_chapters"
+      ]
+    },
+    "{file}"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which audio or video file?",
+      "kind": "file",
+      "required": true
+    },
+    {
+      "id": "chapters",
+      "prompt": "List the chapters",
+      "kind": "yes_no"
+    }
+  ],
+  "output_hint": "Look at TAG lines (comment, title, lyrics), extra streams, and any attachment or data stream.",
+  "install_hint": "sudo apt install ffmpeg",
+  "license_note": "LGPL/GPL; separate program",
+  "selftest": {
+    "answers": {
+      "file": "@song.mp3"
+    },
+    "expect": [
+      "dQw4w9WgXcQ"
+    ],
+    "expect_files": []
+  },
+  "command_verified": true
+}

@@ -1,0 +1,27 @@
+{
+  "id": "apktool_decode",
+  "name": "apktool: unpack an Android app",
+  "category": "Reverse engineering",
+  "summary": "Unpacks an APK into readable resources and smali code in the output folder. The app is never run.",
+  "binary": "apktool",
+  "argv": [
+    "d",
+    "-f",
+    "{file}",
+    "-o",
+    "{workdir}/apk_out"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which .apk file?",
+      "kind": "file",
+      "required": true
+    }
+  ],
+  "output_hint": "Look in apk_out for AndroidManifest.xml, strings.xml and files in assets/.",
+  "install_hint": "sudo apt install apktool",
+  "license_note": "Apache-2.0; separate program",
+  "timeout_secs": 300,
+  "command_verified": false
+}

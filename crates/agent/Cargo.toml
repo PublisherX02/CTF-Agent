@@ -1,0 +1,10 @@
+[package]
+name = "ctfa-agent"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+ctfa-core.workspace = true
+ctfa-llm.workspace = true
+regex.workspace = true
+serde_json.workspace = true

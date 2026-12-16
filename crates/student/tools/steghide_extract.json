@@ -1,0 +1,44 @@
+{
+  "id": "steghide_extract",
+  "name": "steghide: extract hidden data",
+  "category": "Hidden data (stego)",
+  "summary": "Extracts data hidden by steghide, using a passphrase you provide. It does not guess passphrases.",
+  "binary": "steghide",
+  "argv": [
+    "extract",
+    "-sf",
+    "{file}",
+    "-p",
+    "{pass}",
+    "-xf",
+    "{workdir}/steghide-extracted.bin",
+    "-f"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which JPEG, BMP, WAV or AU file?",
+      "kind": "file",
+      "required": true
+    },
+    {
+      "id": "pass",
+      "prompt": "Passphrase (empty if none is known)?",
+      "kind": "text",
+      "default": ""
+    }
+  ],
+  "output_hint": "The result is saved as steghide-extracted.bin in the output folder. Run 'file' on it.",
+  "install_hint": "sudo apt install steghide",
+  "license_note": "GPL; separate program",
+  "command_verified": true,
+  "selftest": {
+    "answers": {
+      "file": "@stego.jpg"
+    },
+    "expect": [],
+    "expect_files": [
+      "steghide-extracted.bin"
+    ]
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "id": "gpg_packets",
+  "name": "gpg: look inside an encrypted or signed file",
+  "category": "Crypto and decoding",
+  "summary": "Lists the packets of a GPG file: whether it is passphrase-encrypted, which key it targets, which algorithm.",
+  "binary": "gpg",
+  "argv": [
+    "--list-packets",
+    "{file}"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which GPG file?",
+      "kind": "file",
+      "required": true
+    }
+  ],
+  "output_hint": "The key id and cipher tell you what you need to decrypt it.",
+  "install_hint": "sudo apt install gnupg",
+  "license_note": "GPL; separate program",
+  "selftest": {
+    "answers": {
+      "file": "@msg.gpg"
+    },
+    "expect": [
+      "symkey"
+    ],
+    "expect_files": []
+  },
+  "command_verified": true
+}

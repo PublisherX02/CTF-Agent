@@ -1,0 +1,35 @@
+{
+  "id": "rizin_functions",
+  "name": "rizin: list the functions",
+  "category": "Reverse engineering",
+  "summary": "Analyses a program with Rizin and lists the functions it finds. The program is never run.",
+  "binary": "rizin",
+  "argv": [
+    "-q",
+    "-c",
+    "aaa;afl",
+    "{file}"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which program?",
+      "kind": "file",
+      "required": true
+    }
+  ],
+  "output_hint": "Functions with names like check, verify or win are worth opening in Ghidra.",
+  "install_hint": "sudo apt install rizin",
+  "license_note": "LGPL and others; separate program",
+  "timeout_secs": 180,
+  "command_verified": true,
+  "selftest": {
+    "answers": {
+      "file": "@prog"
+    },
+    "expect": [
+      "main"
+    ],
+    "expect_files": []
+  }
+}

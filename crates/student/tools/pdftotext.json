@@ -1,0 +1,71 @@
+{
+  "id": "pdftotext",
+  "name": "pdftotext: the text of a PDF",
+  "category": "Files and images",
+  "summary": "Extracts the visible text of a PDF.",
+  "binary": "pdftotext",
+  "argv": [
+    {
+      "if_yes": "layout",
+      "add": [
+        "-layout"
+      ]
+    },
+    {
+      "if_set": "first",
+      "add": [
+        "-f",
+        "{first}"
+      ]
+    },
+    {
+      "if_set": "last",
+      "add": [
+        "-l",
+        "{last}"
+      ]
+    },
+    "{file}",
+    "-"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which PDF?",
+      "kind": "file",
+      "required": true
+    },
+    {
+      "id": "layout",
+      "prompt": "Keep the page layout",
+      "kind": "yes_no"
+    },
+    {
+      "id": "first",
+      "prompt": "First page",
+      "kind": "int",
+      "min": 1,
+      "max": 100000
+    },
+    {
+      "id": "last",
+      "prompt": "Last page",
+      "kind": "int",
+      "min": 1,
+      "max": 100000
+    }
+  ],
+  "output_hint": "Hidden text is sometimes white-on-white; it still shows up here.",
+  "install_hint": "sudo apt install poppler-utils",
+  "license_note": "GPL; separate program",
+  "selftest": {
+    "answers": {
+      "file": "@doc.pdf"
+    },
+    "expect": [
+      "flag{pdf_text}"
+    ],
+    "expect_files": []
+  },
+  "command_verified": true
+}

@@ -1,0 +1,35 @@
+{
+  "id": "sevenzip_extract",
+  "name": "7-Zip: extract tar, gzip, xz, bzip2, 7z or RAR archives",
+  "category": "Files and images",
+  "summary": "Unpacks one archive layer into the output folder. If the result is another archive (a .tar inside a .xz), run it again on that file.",
+  "binary": "7z",
+  "argv": [
+    "x",
+    "-y",
+    "-aou",
+    "-o{workdir}/sevenzip",
+    "{file}"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which archive?",
+      "kind": "file",
+      "required": true
+    }
+  ],
+  "output_hint": "Open the extracted files from the output folder with the first-look tools. Password-protected archives stop here: this program does not guess passwords.",
+  "install_hint": "sudo apt install p7zip-full",
+  "license_note": "GNU LGPL (7-Zip); separate program",
+  "selftest": {
+    "answers": {
+      "file": "@layers.tar.xz"
+    },
+    "expect": [],
+    "expect_files": [
+      "sevenzip/layers.tar"
+    ]
+  },
+  "command_verified": true
+}

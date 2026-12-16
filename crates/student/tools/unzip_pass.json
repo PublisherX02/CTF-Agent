@@ -1,0 +1,33 @@
+{
+  "id": "unzip_pass",
+  "name": "unzip: extract a ZIP with a password the challenge gave",
+  "category": "Files and images",
+  "summary": "Extracts a password-protected ZIP using a password found elsewhere in the challenge (a note, a comment, a message). It does not guess passwords.",
+  "binary": "unzip",
+  "argv": [
+    "-o",
+    "-P",
+    "{pass}",
+    "{file}",
+    "-d",
+    "{workdir}/unzipped-pass"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which ZIP file?",
+      "kind": "file",
+      "required": true
+    },
+    {
+      "id": "pass",
+      "prompt": "Password?",
+      "kind": "text",
+      "default": ""
+    }
+  ],
+  "output_hint": "The files are saved in the unzipped-pass folder of the output folder.",
+  "install_hint": "sudo apt install unzip",
+  "license_note": "Info-ZIP license; separate program",
+  "command_verified": false
+}

@@ -1,0 +1,46 @@
+{
+  "id": "ropgadget",
+  "name": "ROPgadget: find code snippets for return-oriented programming",
+  "category": "Reverse engineering",
+  "summary": "Searches a program for short instruction sequences ending in ret.",
+  "binary": "ROPgadget",
+  "argv": [
+    "--binary",
+    "{file}",
+    {
+      "if_set": "filter",
+      "add": [
+        "--only",
+        "{filter}"
+      ]
+    }
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which program?",
+      "kind": "file",
+      "required": true
+    },
+    {
+      "id": "filter",
+      "prompt": "Only gadgets made of these instructions (for example pop|ret; empty = all)?",
+      "kind": "text",
+      "pattern": "^[a-z|]{2,60}$"
+    }
+  ],
+  "output_hint": "A 'pop rdi ; ret' gadget is the usual first piece on 64-bit programs.",
+  "install_hint": "pip install ROPgadget",
+  "license_note": "BSD; separate program",
+  "timeout_secs": 120,
+  "command_verified": true,
+  "selftest": {
+    "answers": {
+      "file": "@prog"
+    },
+    "expect": [
+      "gadgets"
+    ],
+    "expect_files": []
+  }
+}

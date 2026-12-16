@@ -1,0 +1,84 @@
+{
+  "id": "xxd",
+  "name": "xxd: look at the raw bytes",
+  "category": "First look",
+  "summary": "Shows the bytes of a file in hexadecimal next to their text form.",
+  "binary": "xxd",
+  "argv": [
+    {
+      "if_set": "length",
+      "add": [
+        "-l",
+        "{length}"
+      ]
+    },
+    {
+      "if_set": "skip",
+      "add": [
+        "-s",
+        "{skip}"
+      ]
+    },
+    {
+      "if_set": "cols",
+      "add": [
+        "-c",
+        "{cols}"
+      ]
+    },
+    {
+      "if_yes": "plain",
+      "add": [
+        "-p"
+      ]
+    },
+    "{file}"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which file?",
+      "kind": "file",
+      "required": true
+    },
+    {
+      "id": "length",
+      "prompt": "How many bytes to show? (empty = the whole file)",
+      "kind": "int",
+      "min": 1,
+      "max": 1000000
+    },
+    {
+      "id": "skip",
+      "prompt": "Start at this byte",
+      "kind": "int",
+      "min": 0,
+      "max": 2000000000
+    },
+    {
+      "id": "cols",
+      "prompt": "Bytes per line",
+      "kind": "int",
+      "min": 1,
+      "max": 64
+    },
+    {
+      "id": "plain",
+      "prompt": "Plain hex only",
+      "kind": "yes_no"
+    }
+  ],
+  "output_hint": "The first bytes (the magic number) say what the file really is. 89 50 4E 47 is a PNG, 50 4B is a ZIP, 7F 45 4C 46 is a Linux program.",
+  "install_hint": "sudo apt install xxd",
+  "license_note": "GPL-style; separate program",
+  "command_verified": true,
+  "selftest": {
+    "answers": {
+      "file": "@cat.png"
+    },
+    "expect": [
+      "PNG"
+    ],
+    "expect_files": []
+  }
+}

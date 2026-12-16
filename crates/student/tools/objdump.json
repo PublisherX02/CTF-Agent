@@ -1,0 +1,68 @@
+{
+  "id": "objdump",
+  "name": "objdump: read the machine code",
+  "category": "Reverse engineering",
+  "summary": "Shows the assembly of a program statically. The program is never run.",
+  "binary": "objdump",
+  "argv": [
+    "-d",
+    "-M",
+    "intel",
+    {
+      "if_yes": "allsec",
+      "add": [
+        "-D"
+      ]
+    },
+    {
+      "if_set": "section",
+      "add": [
+        "-j",
+        "{section}"
+      ]
+    },
+    {
+      "if_yes": "contents",
+      "add": [
+        "-s"
+      ]
+    },
+    "{file}"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which program?",
+      "kind": "file",
+      "required": true
+    },
+    {
+      "id": "allsec",
+      "prompt": "Disassemble every section",
+      "kind": "yes_no"
+    },
+    {
+      "id": "section",
+      "prompt": "Only this section (for example .text)",
+      "kind": "text"
+    },
+    {
+      "id": "contents",
+      "prompt": "Also show the raw contents",
+      "kind": "yes_no"
+    }
+  ],
+  "output_hint": "Search for main, and for calls to strcmp, memcmp or system.",
+  "install_hint": "sudo apt install binutils",
+  "license_note": "GPL; separate program",
+  "command_verified": true,
+  "selftest": {
+    "answers": {
+      "file": "@prog"
+    },
+    "expect": [
+      "<main>"
+    ],
+    "expect_files": []
+  }
+}

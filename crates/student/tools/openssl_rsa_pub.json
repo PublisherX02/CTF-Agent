@@ -1,0 +1,36 @@
+{
+  "id": "openssl_rsa_pub",
+  "name": "openssl: show an RSA public key",
+  "category": "Crypto and decoding",
+  "summary": "Prints the modulus and exponent of an RSA public key file.",
+  "binary": "openssl",
+  "argv": [
+    "rsa",
+    "-pubin",
+    "-in",
+    "{file}",
+    "-text",
+    "-noout"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which public key (PEM) file?",
+      "kind": "file",
+      "required": true
+    }
+  ],
+  "output_hint": "A small modulus or a tiny exponent such as 3 is a weakness: try RsaCtfTool. Also try factor on a small modulus.",
+  "install_hint": "sudo apt install openssl",
+  "license_note": "Apache-2.0; separate program",
+  "selftest": {
+    "answers": {
+      "file": "@rsa_pub.pem"
+    },
+    "expect": [
+      "modulus"
+    ],
+    "expect_files": []
+  },
+  "command_verified": true
+}

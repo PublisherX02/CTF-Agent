@@ -1,0 +1,32 @@
+{
+  "id": "checksec",
+  "name": "checksec: protections on a program",
+  "category": "Reverse engineering",
+  "summary": "Shows which protections a Linux program was built with (stack canary, NX, PIE, RELRO).",
+  "binary": "pwn",
+  "argv": [
+    "checksec",
+    "{file}"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which program (ELF file)?",
+      "kind": "file",
+      "required": true
+    }
+  ],
+  "output_hint": "No canary or no PIE usually decides which exploit style is possible.",
+  "install_hint": "pip install pwntools",
+  "license_note": "Mostly MIT; separate program",
+  "command_verified": true,
+  "selftest": {
+    "answers": {
+      "file": "@prog"
+    },
+    "expect": [
+      "relro"
+    ],
+    "expect_files": []
+  }
+}

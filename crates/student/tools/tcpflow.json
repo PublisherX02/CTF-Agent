@@ -1,0 +1,34 @@
+{
+  "id": "tcpflow",
+  "name": "tcpflow: rebuild the conversations in a capture",
+  "category": "Forensics",
+  "summary": "Reassembles the TCP streams of a saved capture and prints their content.",
+  "binary": "tcpflow",
+  "argv": [
+    "-r",
+    "{file}",
+    "-c"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which .pcap file?",
+      "kind": "file",
+      "required": true
+    }
+  ],
+  "output_hint": "Read the requests and responses: flags, passwords and file transfers often show as plain text.",
+  "install_hint": "sudo apt install tcpflow",
+  "license_note": "GPL; separate program",
+  "timeout_secs": 120,
+  "selftest": {
+    "answers": {
+      "file": "@capture.pcap"
+    },
+    "expect": [
+      "flag{pcap_http}"
+    ],
+    "expect_files": []
+  },
+  "command_verified": true
+}

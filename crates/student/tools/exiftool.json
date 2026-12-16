@@ -1,0 +1,56 @@
+{
+  "id": "exiftool",
+  "name": "exiftool: hidden metadata",
+  "category": "Files and images",
+  "summary": "Reads the metadata inside images, documents, audio and more: author, comments, GPS, software, dates.",
+  "binary": "exiftool",
+  "argv": [
+    {
+      "if_yes": "everything",
+      "add": [
+        "-a",
+        "-u",
+        "-g1"
+      ]
+    },
+    {
+      "if_yes": "embedded",
+      "add": [
+        "-ee"
+      ]
+    },
+    "{file}"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which file?",
+      "kind": "file",
+      "required": true
+    },
+    {
+      "id": "everything",
+      "prompt": "Show every tag, including duplicates and unknown ones?",
+      "kind": "yes_no",
+      "default": "no"
+    },
+    {
+      "id": "embedded",
+      "prompt": "Also read embedded files",
+      "kind": "yes_no"
+    }
+  ],
+  "output_hint": "Look at Comment, Description, Author, Software, GPS and any field that looks encoded.",
+  "install_hint": "sudo apt install libimage-exiftool-perl",
+  "license_note": "Perl Artistic or GPL; separate program",
+  "command_verified": true,
+  "selftest": {
+    "answers": {
+      "file": "@exif.jpg"
+    },
+    "expect": [
+      "flag{exif_comment}"
+    ],
+    "expect_files": []
+  }
+}

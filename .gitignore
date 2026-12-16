@@ -1,0 +1,14 @@
+/target
+/dist
+/runs
+/research
+/kag
+/GUI
+/docs/benchmarks
+/docs/BENCHMARK.md
+.claude/
+.reroute/
+*.rvf
+*.rvf.lock
+Cargo.lock.bak
+.env

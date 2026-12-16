@@ -1,0 +1,34 @@
+{
+  "id": "reglookup",
+  "name": "reglookup: read a Windows registry file",
+  "category": "Forensics",
+  "summary": "Prints the keys and values of a registry hive file (SYSTEM, SOFTWARE, NTUSER.DAT).",
+  "binary": "reglookup",
+  "argv": [
+    {
+      "if_set": "keypath",
+      "add": [
+        "-p",
+        "{keypath}"
+      ]
+    },
+    "{file}"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which registry hive file?",
+      "kind": "file",
+      "required": true
+    },
+    {
+      "id": "keypath",
+      "prompt": "Only keys under this path",
+      "kind": "text"
+    }
+  ],
+  "output_hint": "Look at autostart entries, recently used files and user names.",
+  "install_hint": "sudo apt install reglookup",
+  "license_note": "GPL; separate program",
+  "command_verified": false
+}

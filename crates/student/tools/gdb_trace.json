@@ -1,0 +1,41 @@
+{
+  "id": "gdb_trace",
+  "name": "gdb: run the program and show what it compares your input with",
+  "category": "Reverse engineering",
+  "summary": "RUNS the program under gdb with a dummy input (AAAAAAAAAAAAAAAA as argument and on standard input) and prints the two sides of every string or memory comparison it makes. Password checks often show the right password here.",
+  "warning": "This starts the program. Use it only on challenge files inside your VM.",
+  "binary": "gdb",
+  "argv": [
+    "-batch",
+    "-nx",
+    "-q",
+    "-iex",
+    "set debug-file-directory /nonexistent",
+    "{file}",
+    "-x",
+    "{support}/trace_cmp.py"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which program?",
+      "kind": "file",
+      "required": true
+    }
+  ],
+  "output_hint": "Lines start with CMP. The side that is not AAAAAAAAAAAAAAAA is what the program wanted. Try it as the input.",
+  "install_hint": "sudo apt install gdb",
+  "license_note": "GPL; separate program",
+  "timeout_secs": 30,
+  "selftest": {
+    "answers": {
+      "file": "@prog"
+    },
+    "expect": [
+      "s3cr3t_pw",
+      "TRACE-END"
+    ],
+    "expect_files": []
+  },
+  "command_verified": true
+}

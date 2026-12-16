@@ -1,0 +1,33 @@
+{
+  "id": "sqlite_dump",
+  "name": "sqlite3: read a database file",
+  "category": "Files and images",
+  "summary": "Prints the whole content of an SQLite database as text, read-only.",
+  "binary": "sqlite3",
+  "argv": [
+    "-readonly",
+    "{file}",
+    ".dump"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which database file?",
+      "kind": "file",
+      "required": true
+    }
+  ],
+  "output_hint": "Look at table names and any column that holds text, passwords or encoded values.",
+  "install_hint": "sudo apt install sqlite3",
+  "license_note": "Public domain; separate program",
+  "selftest": {
+    "answers": {
+      "file": "@notes.db"
+    },
+    "expect": [
+      "flag{sqlite_ok}"
+    ],
+    "expect_files": []
+  },
+  "command_verified": true
+}

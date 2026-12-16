@@ -1,0 +1,75 @@
+{
+  "id": "file",
+  "name": "file: what kind of file is this?",
+  "category": "First look",
+  "summary": "Guesses the real type of a file from its first bytes, ignoring the extension.",
+  "binary": "file",
+  "argv": [
+    {
+      "if_yes": "brief",
+      "add": [
+        "-b"
+      ]
+    },
+    {
+      "if_yes": "mime",
+      "add": [
+        "-i"
+      ]
+    },
+    {
+      "if_yes": "inside",
+      "add": [
+        "-z"
+      ]
+    },
+    {
+      "if_yes": "keep",
+      "add": [
+        "-k"
+      ]
+    },
+    "{file}"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which file?",
+      "kind": "file",
+      "required": true
+    },
+    {
+      "id": "brief",
+      "prompt": "Short answer, without the file name",
+      "kind": "yes_no"
+    },
+    {
+      "id": "mime",
+      "prompt": "Give the web (MIME) type",
+      "kind": "yes_no"
+    },
+    {
+      "id": "inside",
+      "prompt": "Look inside compressed files",
+      "kind": "yes_no"
+    },
+    {
+      "id": "keep",
+      "prompt": "List every possible match",
+      "kind": "yes_no"
+    }
+  ],
+  "output_hint": "If the type does not match the extension, the file may be disguised. Try the tool that fits the real type.",
+  "install_hint": "sudo apt install file",
+  "license_note": "BSD-style; run as a separate program",
+  "command_verified": true,
+  "selftest": {
+    "answers": {
+      "file": "@cat.png"
+    },
+    "expect": [
+      "PNG image"
+    ],
+    "expect_files": []
+  }
+}

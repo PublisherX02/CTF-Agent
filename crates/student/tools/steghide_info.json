@@ -1,0 +1,40 @@
+{
+  "id": "steghide_info",
+  "name": "steghide: is anything hidden in this JPEG or WAV?",
+  "category": "Hidden data (stego)",
+  "summary": "Asks steghide whether a file holds hidden data. It will ask for a passphrase; an empty one is tried first.",
+  "binary": "steghide",
+  "argv": [
+    "info",
+    "{file}",
+    "-p",
+    "{pass}"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which JPEG, BMP, WAV or AU file?",
+      "kind": "file",
+      "required": true
+    },
+    {
+      "id": "pass",
+      "prompt": "Passphrase (empty if none is known)?",
+      "kind": "text",
+      "default": ""
+    }
+  ],
+  "output_hint": "If it reports an embedded file, use the extract tool with the same passphrase.",
+  "install_hint": "sudo apt install steghide",
+  "license_note": "GPL; separate program",
+  "command_verified": true,
+  "selftest": {
+    "answers": {
+      "file": "@stego.jpg"
+    },
+    "expect": [
+      "secret.txt"
+    ],
+    "expect_files": []
+  }
+}

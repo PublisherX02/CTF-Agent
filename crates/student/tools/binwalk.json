@@ -1,0 +1,55 @@
+{
+  "id": "binwalk",
+  "name": "binwalk: files hidden inside files",
+  "category": "Files and images",
+  "summary": "Scans a file for other files embedded in it (archives, images, firmware parts) and can extract them.",
+  "binary": "binwalk",
+  "argv": [
+    {
+      "if_yes": "extract",
+      "add": [
+        "-e"
+      ]
+    },
+    {
+      "if_yes": "recursive",
+      "add": [
+        "-M"
+      ]
+    },
+    "{file}"
+  ],
+  "params": [
+    {
+      "id": "file",
+      "prompt": "Which file?",
+      "kind": "file",
+      "required": true
+    },
+    {
+      "id": "extract",
+      "prompt": "Extract what it finds into the output folder?",
+      "kind": "yes_no",
+      "default": "no"
+    },
+    {
+      "id": "recursive",
+      "prompt": "Also look inside what was extracted",
+      "kind": "yes_no"
+    }
+  ],
+  "output_hint": "Anything found at an offset other than 0 is hidden data. Extracted files appear in the output folder.",
+  "install_hint": "sudo apt install binwalk",
+  "license_note": "MIT; separate program",
+  "timeout_secs": 120,
+  "command_verified": true,
+  "selftest": {
+    "answers": {
+      "file": "@layered.png"
+    },
+    "expect": [
+      "zip"
+    ],
+    "expect_files": []
+  }
+}
