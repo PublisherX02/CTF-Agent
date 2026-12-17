@@ -36,7 +36,7 @@ jobs:
       - run: /tmp/build/bin/maturin build --release -o dist
       - run: sh packaging/make_installer.sh
       - run: bash dist/install-ctfa.sh --no-tools --yes
-      - run: ~/.local/bin/ctfa --version
+      - run: ~/.local/bin/ctfa --accept-agreement --version
 
   tools:
     # Runs every tool on the made-up challenges with the network off, and fails if any tool
