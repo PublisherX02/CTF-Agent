@@ -41,7 +41,7 @@ tcpflow=tcpflow mmls=sleuthkit rizin=rizin foremost=foremost sqlite3=sqlite3 pdf
 pdfid=pdfid pdf-parser=pdf-parser identify=imagemagick sox=sox zbarimg=zbar-tools tesseract=tesseract-ocr
 bulk_extractor=bulk-extractor reglookup=reglookup openssl=openssl gpg=gnupg mediainfo=mediainfo ffmpeg=ffmpeg
 stegsnow=stegsnow upx=upx-ucl apktool=apktool jadx=jadx javac=default-jdk-headless analyzeHeadless=ghidra
-diec=detect-it-easy pyinstxtractor=pyinstxtractor gem=ruby-dev git=git"
+diec=detect-it-easy pyinstxtractor=pyinstxtractor gem=ruby-dev git=git bwrap=bubblewrap"
 
 missing_apt=()
 for pair in $APT; do
@@ -181,7 +181,7 @@ python3 -m venv --system-site-packages "$VENV" || { echo "Could not create $VENV
 PIP="$VENV/bin/pip"
 sed -n '/^__WHEEL__$/,$p' "$0" | tail -n +2 | base64 -d >"$TMP/$WHEEL_NAME" || { echo "This file is damaged."; exit 1; }
 "$PIP" install -q --upgrade --force-reinstall --no-deps "$TMP/$WHEEL_NAME" || { echo "The app did not install."; exit 1; }
-"$PIP" install -q "$TMP/$WHEEL_NAME[all]" || FAILED+=("some Python libraries of the app")
+"$PIP" install -q "$TMP/${WHEEL_NAME}[all]" || FAILED+=("some Python libraries of the app")
 
 if [ "$TOOLS" = 1 ]; then
   note "Python tools"
@@ -190,10 +190,12 @@ if [ "$TOOLS" = 1 ]; then
   for pair in ROPgadget=ROPgadget xortool=xortool nth=name-that-hash vol=volatility3 olevba=oletools pwn=pwntools; do
     have "${pair%%=*}" || { echo "  installing ${pair#*=}"; "$PIP" install -q "${pair#*=}" >"$TMP/pip.log" 2>&1 || FAILED+=("${pair#*=}"); }
   done
-  have sstv || { echo "  installing sstv"; "$PIP" install -q "git+https://github.com/colaclanth/sstv" >"$TMP/pip.log" 2>&1 || FAILED+=("sstv"); }
+  have sstv || { echo "  installing sstv"; "$PIP" install -q "git+https://github.com/colaclanth/sstv@3e556eee8ad4c4425799cb652bac26ee58f8e113" >"$TMP/pip.log" 2>&1 || FAILED+=("sstv"); }
   if ! have RsaCtfTool; then
     echo "  installing RsaCtfTool"
-    { git clone -q --depth 1 https://github.com/RsaCtfTool/RsaCtfTool "$TMP/rsa" \
+    { git init -q "$TMP/rsa" \
+      && git -C "$TMP/rsa" fetch -q --depth 1 https://github.com/RsaCtfTool/RsaCtfTool 67a03c7f99242e6d428c1214ecf75be6e128e6d0 \
+      && git -C "$TMP/rsa" checkout -q FETCH_HEAD \
       && "$PIP" install -q -r "$TMP/rsa/requirements.txt" && "$PIP" install -q "$TMP/rsa"; } >"$TMP/pip.log" 2>&1 \
       || FAILED+=("RsaCtfTool")
   fi

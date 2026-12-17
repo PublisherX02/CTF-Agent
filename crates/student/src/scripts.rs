@@ -16,7 +16,7 @@
 //! change that.
 
 use anyhow::{Context, Result, bail};
-use ctfa_core::executor::{Watch, run_watched};
+use ctfa_core::executor::{Watch, run_guarded};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
@@ -32,6 +32,7 @@ pub const ALLOWED: &[&str] = &[
     "invert.py",
     "checkfn.py",
     "run_script.py",
+    "blackbox.py",
 ];
 
 const TIMEOUT: Duration = Duration::from_secs(7 * 24 * 3600);
@@ -108,6 +109,35 @@ fn command(args: &[String], work: &Path) -> Command {
     cmd
 }
 
+/// The script inside the room: it reads the challenge's files and writes only in `work`. With
+/// `native` it will start the challenge's code, so it does not start at all without a room.
+fn confined(args: &[String], work: &Path, target: &Path, native: bool) -> Result<Command> {
+    // The session holds the script and the copied inputs.
+    let session = work.parent().unwrap_or(work);
+    let mut shown = vec![
+        session.join("support"),
+        session.join("inputs"),
+        target.canonicalize()?,
+    ];
+    shown.extend(crate::confine::home_of(Path::new(&args[0])));
+    let (program, rest) = match find_in_path("prlimit") {
+        Some(prlimit) => {
+            let mut all: Vec<String> = ["--as=6442450944", "--nofile=1024", "--core=0", "--"]
+                .map(String::from)
+                .to_vec();
+            all.extend_from_slice(args);
+            (prlimit, all)
+        }
+        None => (PathBuf::from(&args[0]), args[1..].to_vec()),
+    };
+    if native {
+        crate::confine::command(&program, &rest, work, &shown)
+    } else {
+        Ok(crate::confine::boxed(&program, &rest, work, &shown)
+            .unwrap_or_else(|| command(args, work)))
+    }
+}
+
 /// Run an allowed script on one file and return what it printed.
 pub fn run(
     name: &str,
@@ -126,7 +156,10 @@ pub fn run(
             crate::log::line(&format!("    {line}"));
         }
     });
-    let r = run_watched(command(&args, work), TIMEOUT, Some(watch))?;
+    let cmd = confined(&args, work, target, native)?;
+    let guard = crate::confine::disk_guard(work);
+    let r = run_guarded(cmd, TIMEOUT, Some(watch), Some(guard))?;
+    crate::confine::remove_links(work);
     let mut text = r.stdout;
     if r.timed_out {
         text += "\n[the script did not finish in time and was stopped]\n";
@@ -197,7 +230,7 @@ pub fn parse_angr_input(stdout: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::catalogue::{DENIED_BINARIES, SUPPORT_FILES};
+    use crate::catalogue::{ALLOWED_BINARIES, SUPPORT_FILES};
 
     #[test]
     fn every_allowed_script_is_a_shipped_support_file() {
@@ -214,7 +247,7 @@ mod tests {
         // Tool entries still cannot name an interpreter; the loader test in the catalogue
         // checks the refusal itself, this checks the list it relies on.
         for b in ["python", "python3", "bash", "sh", "perl", "node"] {
-            assert!(DENIED_BINARIES.contains(&b), "{b} must stay denied");
+            assert!(!ALLOWED_BINARIES.contains(&b), "{b} must stay refused");
         }
     }
 

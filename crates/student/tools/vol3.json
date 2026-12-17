@@ -5,7 +5,7 @@
   "summary": "Runs one Volatility 3 plugin on a saved memory image. Pick a plugin from the list.",
   "binary": "vol",
   "argv": [
-    "-f",
+    "--offline", "-f",
     "{file}",
     "{plugin}"
   ],

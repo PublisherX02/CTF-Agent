@@ -873,6 +873,11 @@ def cmp_diff(pool, exe, path, mode, n, addrfile, rec, chars):
     return bytes(cand)
 
 
+# The sweep over every length gives up only after this many flat tries and this much time.
+FLAT_TRIES = 16
+FLAT_SECONDS = 600
+
+
 def prefix_search(proj, mode, n, good, bad):
     """For checks that stop at the first wrong character: solve one character at a time. The
     characters already found are fixed, the next one is unknown, the rest is a filler. Every path
@@ -899,6 +904,8 @@ def prefix_search(proj, mode, n, good, bad):
         best = max(sc for sc, _ in scored)
         worst = min(sc for sc, _ in scored)
         if best == worst:
+            if i == 0:
+                _CACHE["flat"] = True
             print("ANGR-NOTE prefix search: position %d: every path fails at the same place" % i)
             return None
         top = [s for sc, s in scored if sc == best]
@@ -1104,11 +1111,16 @@ def main():
                 return
         say("method: simulate the program on unknown input (%s)"
             % ("quick try on the likely lengths" if cheap else "every length, no limit"))
+        flat, started = 0, time.time()
         for n in (ls if cheap else lengths(proj)):
+            if not cheap and flat >= FLAT_TRIES and time.time() - started > FLAT_SECONDS:
+                print("ANGR-NOTE stopping: %d tries in a row gave no sign of progress at any length" % flat)
+                return
             for mode in ("stdin", "argv"):
                 say("simulating: input of length %d on %s" % (n, mode))
                 try:
                     r = None
+                    _CACHE["flat"] = False
                     if mode == "stdin" or n > 0:
                         r = probe(proj, mode, n)
                         if r is not None and good and not runs_ok(proj, mode, r[0], good):
@@ -1129,6 +1141,7 @@ def main():
                                 r = None
                         if r is None:
                             r = attempt(proj, mode, n, good, bad) if good else rare_outcome(proj, mode, n, bad)
+                    flat = flat + 1 if _CACHE["flat"] and r is None else 0
                 except Exception as e:
                     print("ANGR-NOTE %s length %d failed: %s" % (mode, n, str(e)[:80]))
                     continue

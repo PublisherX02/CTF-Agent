@@ -15,6 +15,7 @@ Usage: python3 -I extragates.py <abs target file>
 Ideas from community notes (ljagiello/ctf-skills, Katana, lantern); the code is our own.
 """
 import base64, binascii, collections, itertools, math, os, random, re, signal, struct, subprocess, sys, zlib
+import urllib.parse
 
 FLAG = re.compile(rb"(?i:picoCTF|Securinets|flag|CTF|[A-Za-z0-9_]{0,12}CTF)\{[ -~]{3,200}?\}")
 FOUND = set()
@@ -667,6 +668,33 @@ def spellings(lines):
     return [(t, support(t) if len(t) == length else 0.0) for t in ranked[:40]]
 
 
+def post_forms(data):
+    """Forms sent again and again: line each field up across the requests. Something hidden in them
+    tends to be one character per request, or the values that differ from all the others."""
+    fields = {}
+    for body in re.findall(rb"\r\n\r\n([A-Za-z0-9_.\-]{1,40}=[^\x00-\x20]{0,4000})", data):
+        for pair in body.split(b"&"):
+            key, eq, value = pair.partition(b"=")
+            if eq and len(key) <= 40:
+                fields.setdefault(key, []).append(urllib.parse.unquote_to_bytes(value.replace(b"+", b" ")))
+    for key, values in list(fields.items())[:40]:
+        if len(values) < 8:
+            continue
+        distinct = len(set(values))
+        print("GATE-NOTE: form field %s: %d values, %d different" % (key.decode("latin1"), len(values), distinct))
+        readings = {
+            "first letters": bytes(v[0] for v in values if v),
+            "last letters": bytes(v[-1] for v in values if v),
+            "lengths as characters": bytes(len(v) for v in values if 31 < len(v) < 127),
+            "numbers as characters": bytes(int(v) for v in values if v.isdigit() and 31 < int(v) < 127),
+        }
+        common = max(set(values), key=values.count)
+        if values.count(common) > len(values) // 2:
+            readings["the values that differ"] = b"".join(v for v in values if v != common)
+        for how, text in readings.items():
+            check(text, "form field %s, %s" % (key.decode("latin1"), how))
+
+
 def main():
     path = sys.argv[1]
     with open(path, "rb") as f:
@@ -677,6 +705,7 @@ def main():
     head = data[:4]
     if head in (b"\xd4\xc3\xb2\xa1", b"\xa1\xb2\xc3\xd4", b"\x4d\x3c\xb2\xa1", b"\x0a\x0d\x0d\x0a"):
         usb(path, data)
+        post_forms(data)
     elif head == b"RIFF" and data[8:12] == b"WAVE":
         wav_lsb(path, data)
     elif head == b"\x89PNG":

@@ -18,6 +18,25 @@ degree project.
 
 Everything below is about the student edition.
 
+## System requirements
+
+| | Minimum (the app and practice) | Recommended (every tool) |
+|---|---|---|
+| **System** | 64-bit Intel/AMD Linux with glibc 2.34 or newer (Ubuntu 22.04, Debian 12), or WSL 2 | Ubuntu 24.04, natively or in WSL 2 |
+| **Python** | 3.10 | 3.12 |
+| **Processor** | 2 cores | 4 cores or more |
+| **Memory** | 2 GB | 8 GB |
+| **Free disk** | 1 GB | 15 GB |
+| **Terminal** | 80 × 24 characters | 100 × 40 or larger |
+| **Sandbox** | none (tools then run with your own access) | `bubblewrap`, needed for `--run` |
+| **Network** | only to install | only to install |
+
+- ARM processors and macOS are not supported. On Windows, use WSL 2.
+- The one-command installer needs `apt`, and `sudo` when it installs tools.
+- Ghidra and the symbolic solver (angr) are what need the memory. With less, they are slow or stop.
+- The disk and system figures come from builds and installs. The processor, memory and terminal
+  figures are recommendations, not measured limits.
+
 ## Install with one command
 
 On 64-bit Ubuntu 24.04, Kali, Debian or WSL:
@@ -37,8 +56,8 @@ sources.
 | `--yes` | Do not ask |
 | `--no-tools` | Only the app and its Python libraries |
 
-A full install with every tool needs several GB. The app and its Python libraries take about
-570 MB, or 24 MB without the optional libraries.
+A full install with every tool needs several GB (the Kali image with all of them is 7.8 GB). The app
+and its Python libraries take about 680 MB, or 24 MB without the optional libraries.
 
 Where the system's packages lack a tool, the installer downloads it from its makers and checks the
 file against a fixed fingerprint. On Ubuntu 24.04 this gives every tool the app can use. It takes

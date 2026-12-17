@@ -366,8 +366,56 @@ pub fn encoded_flags(bytes: &[u8], flag_pattern: &str) -> Vec<String> {
 }
 
 /// The text shown to the student and read by the engine.
+/// A Linux program whose header contradicts itself was damaged on purpose or by accident. Tools
+/// that trust the header then fail or mislead, so say what is wrong before anyone relies on them.
+fn damaged_header(b: &[u8]) -> Vec<String> {
+    if !b.starts_with(b"\x7fELF") {
+        return Vec::new();
+    }
+    let wide = b.get(4) == Some(&2);
+    let big = b.get(5) == Some(&2);
+    let read = |at: usize, len: usize| -> Option<u64> {
+        let part = b.get(at..at + len)?;
+        let mut out = 0u64;
+        for i in 0..len {
+            out = out << 8 | u64::from(part[if big { i } else { len - 1 - i }]);
+        }
+        Some(out)
+    };
+    let word = if wide { 8 } else { 4 };
+    let (phoff_at, shoff_at, sizes) = if wide { (32, 40, 52) } else { (28, 32, 40) };
+    let mut wrong = Vec::new();
+    if !matches!(b.get(4), Some(1 | 2)) || !matches!(b.get(5), Some(1 | 2)) {
+        wrong.push("the class or byte order is not valid");
+    }
+    if read(20, 4) != Some(1) {
+        wrong.push("the version is not 1");
+    }
+    if read(sizes, 2) != Some(if wide { 64 } else { 52 }) {
+        wrong.push("the header gives a wrong size for itself");
+    }
+    let fits = |off: Option<u64>, size: Option<u64>, count: Option<u64>| match (off, size, count) {
+        (Some(o), Some(s), Some(c)) => o.saturating_add(s.saturating_mul(c)) <= b.len() as u64,
+        _ => false,
+    };
+    if !fits(read(phoff_at, word), read(sizes + 2, 2), read(sizes + 4, 2)) {
+        wrong.push("the program headers point outside the file");
+    }
+    if !fits(read(shoff_at, word), read(sizes + 6, 2), read(sizes + 8, 2)) {
+        wrong.push("the section headers point outside the file");
+    }
+    if wrong.is_empty() {
+        return Vec::new();
+    }
+    vec![format!(
+        "Damaged program header: {}. It will not load as it is: rebuild the header, or read the bytes directly.",
+        wrong.join("; ")
+    )]
+}
+
 pub fn analyse(bytes: &[u8], flag_pattern: &str) -> String {
-    let mut lines = crypto_constants(bytes);
+    let mut lines = damaged_header(bytes);
+    lines.extend(crypto_constants(bytes));
     lines.extend(encoded_flags(bytes, flag_pattern));
     if lines.is_empty() {
         return "Nothing found: no well-known crypto constants and no flag start hidden under a simple transform (XOR byte, added byte, rotation, counting key, short repeating key).\n".to_string();
@@ -384,6 +432,20 @@ mod tests {
     use super::*;
 
     const PAT: &str = r"(?i)\b[a-z0-9_]{2,16}\{[\x20-\x7e&&[^{}]]{4,120}\}";
+
+    #[test]
+    fn a_header_that_contradicts_itself_is_reported() {
+        let mut ok = vec![0u8; 200];
+        ok[..6].copy_from_slice(b"\x7fELF\x02\x01");
+        ok[20] = 1;
+        ok[52] = 64;
+        assert!(damaged_header(&ok).is_empty());
+        ok[40..48].copy_from_slice(&9999u64.to_le_bytes());
+        ok[60] = 3;
+        ok[58] = 64;
+        assert!(damaged_header(&ok)[0].contains("section headers"));
+        assert!(damaged_header(b"just text").is_empty());
+    }
 
     fn pad(mut v: Vec<u8>) -> Vec<u8> {
         let mut out = vec![0x41u8; 300];

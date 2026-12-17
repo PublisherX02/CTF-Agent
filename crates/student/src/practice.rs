@@ -50,7 +50,7 @@ fn mark_solved(root: &Path, number: usize) {
     set.insert(number);
     let text: String = set.iter().map(|n| format!("{n}\n")).collect();
     // Losing the tick only means the problem shows as open again.
-    let _ = std::fs::write(root.join("solved.txt"), text);
+    let _ = crate::workdir::write_new(&root.join("solved.txt"), text.as_bytes());
 }
 
 /// The coach speaks: in a speech bubble when the window is open, as a line otherwise.
@@ -115,6 +115,7 @@ fn play(
     let root = session.root.join("practice");
     let dir = root.join(format!("{number:02}"));
     // A fresh folder each time, so an earlier attempt cannot give the answer away.
+    crate::workdir::own_dir(&root)?;
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir)?;
     for (name, bytes) in &p.files {
@@ -279,7 +280,7 @@ pub fn practice_flow(
 ) -> Result<()> {
     let problems = all();
     let root = session.root.join("practice");
-    std::fs::create_dir_all(&root)?;
+    crate::workdir::own_dir(&root)?;
     loop {
         let done = solved(&root);
         let labels: Vec<String> = LEVELS
