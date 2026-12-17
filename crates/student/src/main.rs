@@ -19,7 +19,16 @@ use ctfa_student::{agreement, decode, menu, session::Session, triage};
 use std::io::{self, BufReader};
 use std::path::PathBuf;
 
-fn main() -> Result<()> {
+fn main() {
+    if let Err(e) = start() {
+        eprintln!("Error: {}", ctfa_student::ui::safe(&format!("{e:?}")));
+        std::process::exit(1);
+    }
+}
+
+// Every printed text goes through `ui::safe`, even when it is already one string.
+#[allow(clippy::useless_format)]
+fn start() -> Result<()> {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
     let mut work = default_work();
     if let Some(i) = args.iter().position(|a| a == "--work") {
@@ -76,8 +85,8 @@ fn main() -> Result<()> {
         None => {
             let stdin = io::stdin();
             let mut input = BufReader::new(stdin.lock());
-            let mut out = io::stdout();
-            ctfa_student::ui::use_terminal(std::io::IsTerminal::is_terminal(&out));
+            let mut out = ctfa_student::ui::Safe(io::stdout());
+            ctfa_student::ui::use_terminal(std::io::IsTerminal::is_terminal(&io::stdout()));
             ctfa_student::log::start(Some(&work.join("live.log")), true)?;
             menu::main_menu(&mut session, &mut input, &mut out)
         }
@@ -92,13 +101,19 @@ fn main() -> Result<()> {
                 .map(|n| n.to_string_lossy().into_owned())
                 .unwrap_or_default();
             let report = triage::triage(&bytes, &name, triage::DEFAULT_FLAG_PATTERN)?;
-            print!("{}", triage::render(&report));
+            print!(
+                "{}",
+                ctfa_student::ui::safe(&format!("{}", triage::render(&report)))
+            );
             Ok(())
         }
         Some("decode") => {
             let text = args[1..].join(" ");
             for d in decode::try_all(&text) {
-                println!("[{}] {}", d.method, d.text);
+                println!(
+                    "{}",
+                    ctfa_student::ui::safe(&format!("[{}] {}", d.method, d.text))
+                );
             }
             Ok(())
         }
@@ -110,7 +125,10 @@ fn main() -> Result<()> {
             let bytes = std::fs::read(path)?;
             print!(
                 "{}",
-                ctfa_student::pngfix::render(&ctfa_student::pngfix::check(&bytes))
+                ctfa_student::ui::safe(&format!(
+                    "{}",
+                    ctfa_student::pngfix::render(&ctfa_student::pngfix::check(&bytes))
+                ))
             );
             if let Some(r) = ctfa_student::pngfix::repair(&bytes) {
                 let dst = session.out().join(format!(
@@ -122,9 +140,12 @@ fn main() -> Result<()> {
                 ));
                 std::fs::write(&dst, &r.bytes)?;
                 for n in &r.notes {
-                    println!("Repair: {n}");
+                    println!("{}", ctfa_student::ui::safe(&format!("Repair: {n}")));
                 }
-                println!("Repaired copy written to {}", dst.display());
+                println!(
+                    "{}",
+                    ctfa_student::ui::safe(&format!("Repaired copy written to {}", dst.display()))
+                );
             }
             Ok(())
         }
@@ -134,7 +155,10 @@ fn main() -> Result<()> {
                 std::process::exit(2);
             };
             let w = ctfa_student::audio::parse_wav(&std::fs::read(path)?)?;
-            print!("{}", ctfa_student::audio::render(path, &w));
+            print!(
+                "{}",
+                ctfa_student::ui::safe(&format!("{}", ctfa_student::audio::render(path, &w)))
+            );
             Ok(())
         }
         Some("auto") => {
@@ -194,9 +218,21 @@ fn main() -> Result<()> {
                 std::fs::write(out, ctfa_student::autosolve::render(&report))?;
             }
             if args.iter().any(|a| a == "--json") {
-                println!("{}", ctfa_student::autosolve::to_json(&report));
+                println!(
+                    "{}",
+                    ctfa_student::ui::safe(&format!(
+                        "{}",
+                        ctfa_student::autosolve::to_json(&report)
+                    ))
+                );
             } else {
-                print!("{}", ctfa_student::autosolve::render(&report));
+                print!(
+                    "{}",
+                    ctfa_student::ui::safe(&format!(
+                        "{}",
+                        ctfa_student::autosolve::render(&report)
+                    ))
+                );
             }
             Ok(())
         }
@@ -205,12 +241,24 @@ fn main() -> Result<()> {
                 eprintln!("usage: ctfa-student media FILE");
                 std::process::exit(2);
             };
-            println!("{}", ctfa_student::media::explore(&std::fs::read(path)?));
+            println!(
+                "{}",
+                ctfa_student::ui::safe(&format!(
+                    "{}",
+                    ctfa_student::media::explore(&std::fs::read(path)?)
+                ))
+            );
             Ok(())
         }
         Some("doctor") => {
             ctfa_student::ui::use_terminal(std::io::IsTerminal::is_terminal(&io::stdout()));
-            print!("{}", ctfa_student::doctor::report(&session.catalogue));
+            print!(
+                "{}",
+                ctfa_student::ui::safe(&format!(
+                    "{}",
+                    ctfa_student::doctor::report(&session.catalogue)
+                ))
+            );
             Ok(())
         }
         Some("selftest") => {
@@ -233,7 +281,10 @@ fn main() -> Result<()> {
                 }],
                 None => ctfa_student::selftest::run_all(&mut session, &fixtures),
             };
-            print!("{}", ctfa_student::selftest::render(&results));
+            print!(
+                "{}",
+                ctfa_student::ui::safe(&format!("{}", ctfa_student::selftest::render(&results)))
+            );
             if !ctfa_student::selftest::passed(&results, strict) {
                 std::process::exit(1);
             }
@@ -241,9 +292,12 @@ fn main() -> Result<()> {
         }
         Some("tools") => {
             for cat in session.catalogue.categories() {
-                println!("{cat}");
+                println!("{}", ctfa_student::ui::safe(&format!("{cat}")));
                 for t in session.catalogue.in_category(&cat) {
-                    println!("  {:<18} {}", t.id, t.summary);
+                    println!(
+                        "{}",
+                        ctfa_student::ui::safe(&format!("  {:<18} {}", t.id, t.summary))
+                    );
                 }
             }
             Ok(())
@@ -260,7 +314,10 @@ fn main() -> Result<()> {
 fn default_work() -> PathBuf {
     let here = PathBuf::from("ctfa-work");
     let probe = here.join(".write-test");
-    if std::fs::create_dir_all(&here).is_ok() && std::fs::write(&probe, b"").is_ok() {
+    // A `ctfa-work` that is a link came from somewhere else: it is not used.
+    if ctfa_student::workdir::own_dir(&here).is_ok()
+        && ctfa_student::workdir::write_new(&probe, b"").is_ok()
+    {
         let _ = std::fs::remove_file(probe);
         return here;
     }
@@ -268,7 +325,7 @@ fn default_work() -> PathBuf {
         Some(home) => {
             let there = PathBuf::from(home).join("ctfa-work");
             eprintln!(
-                "This folder is read-only; working in {} instead.",
+                "ctfa-work cannot be used here; working in {} instead.",
                 there.display()
             );
             there

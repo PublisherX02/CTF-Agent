@@ -4,7 +4,7 @@
 use anyhow::Result;
 use ctfa_student::autosolve::{self, Config, Output, Runner};
 use ctfa_student::builder::{Answers, build};
-use ctfa_student::catalogue::{Catalogue, DENIED_BINARIES, ParamKind};
+use ctfa_student::catalogue::{ALLOWED_BINARIES, Catalogue, ParamKind};
 use ctfa_student::{audio, decode, pngfix, synth, triage};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -145,8 +145,8 @@ fn hostile_file_names_stay_one_argument_in_every_tool() {
                         );
                     }
                     assert!(
-                        !DENIED_BINARIES.contains(&inv.binary.as_str()),
-                        "{} runs a denied binary",
+                        ALLOWED_BINARIES.contains(&inv.binary.as_str()),
+                        "{} runs a program that is not allowed",
                         entry.id
                     );
                 }
@@ -221,7 +221,7 @@ fn the_catalogue_is_consistent() {
             t.id,
             t.timeout_secs
         );
-        assert!(!DENIED_BINARIES.contains(&t.binary.as_str()));
+        assert!(ALLOWED_BINARIES.contains(&t.binary.as_str()));
         if t.command_verified {
             assert!(
                 t.selftest.is_some(),

@@ -342,7 +342,7 @@ fn solve_flow(session: &mut Session, input: &mut dyn BufRead, out: &mut dyn Writ
     )?);
     // A folder of its own for each challenge, so nothing carries over from the last one.
     let mut n = 1;
-    while session.root.join(format!("solve-{n}")).exists() {
+    while std::fs::symlink_metadata(session.root.join(format!("solve-{n}"))).is_ok() {
         n += 1;
     }
     let mut own = Session::open(&session.root.join(format!("solve-{n}")))?;

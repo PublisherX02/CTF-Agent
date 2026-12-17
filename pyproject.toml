@@ -7,7 +7,7 @@ build-backend = "maturin"
 
 [project]
 name = "ctfa-student"
-version = "0.1.3"
+version = "0.1.4"
 description = "Offline, rule-based helper for CTF students: menu, triage and automatic search"
 readme = "README-student.md"
 requires-python = ">=3.10"

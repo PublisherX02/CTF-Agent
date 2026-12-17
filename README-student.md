@@ -38,6 +38,14 @@ Command line: `ctfa-student triage FILE`, `decode TEXT`, `auto FILE`, `pngfix FI
 
 ## Limits you should know
 
+- With `bubblewrap` installed, every tool runs in a sandbox: no network, no view of your files, and
+  it can write only to the output folder. Without it, the tools run normally and can reach what you
+  can, so install it.
+- A tool that writes more than 2 GB in one run, or leaves less than 512 MB of disk free, is stopped.
+  This ends decompression bombs.
+- `--run` starts the challenge's programs only inside that sandbox, and refuses without it. The one
+  exception is a container with no network, which is then the sandbox: challenge code sees everything
+  in the container, so mount your challenge folder read-only.
 - **Links and servers are leads, not results.** When a file names a link (a video, a page) or a
   server (`nc host port`), the search lists it and tells you where it was found. You open it
   yourself.

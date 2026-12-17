@@ -7,7 +7,7 @@
 use crate::builder::{Answers, Invocation, build};
 use crate::catalogue::{Catalogue, ParamKind, ToolEntry};
 use anyhow::{Context, Result, bail};
-use ctfa_core::executor::{ExecResult, run_with_timeout};
+use ctfa_core::executor::{ExecResult, run_guarded};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -24,11 +24,34 @@ impl Session {
         // Tools run with the output folder as their working directory, so every path handed to
         // them must be absolute. A relative root would be resolved a second time from there.
         let root = &std::path::absolute(root)?;
-        std::fs::create_dir_all(root.join("inputs"))?;
-        std::fs::create_dir_all(root.join("out"))?;
-        std::fs::create_dir_all(root.join("support"))?;
+        // The app tidies the work folder, so it must not be the home folder or one above it.
+        let home = std::env::var_os("HOME").map(std::path::PathBuf::from);
+        if home.is_some_and(|h| h.starts_with(root)) {
+            anyhow::bail!("choose a folder of its own with --work, not your home folder");
+        }
+        std::fs::create_dir_all(root)?;
+        for name in ["inputs", "out", "support"] {
+            crate::workdir::own_dir(&root.join(name))?;
+        }
+        let practice = root.join("practice");
+        if std::fs::symlink_metadata(&practice).is_ok() {
+            crate::workdir::own_dir(&practice)?;
+        }
+        for name in ["session.jsonl", "live.log", "practice/solved.txt"] {
+            crate::workdir::only_a_file(&root.join(name));
+        }
+        crate::confine::remove_links(&root.join("inputs"));
+        crate::confine::remove_links(&root.join("out"));
+        // The support folder is the app's alone: nothing else may stay beside the scripts.
+        for entry in std::fs::read_dir(root.join("support"))?.flatten() {
+            if entry.file_type().is_ok_and(|t| t.is_dir()) {
+                std::fs::remove_dir_all(entry.path())?;
+            } else {
+                crate::workdir::remove_file(&entry.path())?;
+            }
+        }
         for (name, body) in crate::catalogue::SUPPORT_FILES {
-            std::fs::write(root.join("support").join(name), body)?;
+            crate::workdir::write_new(&root.join("support").join(name), body.as_ref())?;
         }
         Ok(Self {
             root: root.to_path_buf(),
@@ -55,11 +78,9 @@ impl Session {
         {
             return Ok(dst);
         }
-        if dst.exists() {
-            let mut perms = std::fs::metadata(&dst)?.permissions();
-            #[allow(clippy::permissions_set_readonly_false)]
-            perms.set_readonly(false);
-            std::fs::set_permissions(&dst, perms)?;
+        // Whatever is there is removed, not written into: it could be a link.
+        if std::fs::symlink_metadata(&dst).is_ok() {
+            crate::workdir::remove_file(&dst)?;
         }
         std::fs::copy(original, &dst).with_context(|| format!("copying {}", original.display()))?;
         let mut perms = std::fs::metadata(&dst)?.permissions();
@@ -114,10 +135,24 @@ impl Session {
                 }
             );
         }
-        let mut cmd = Command::new(&inv.binary);
-        cmd.args(&inv.argv).current_dir(self.out());
+        // Every tool reads hostile files, so each runs in the room: the copied inputs to read,
+        // the output folder to write. gdb starts the challenge's program and RsaCtfTool would ask
+        // online databases, so those two do not run at all without it.
+        let program = find_in_path(&inv.binary).unwrap_or_else(|| inv.binary.clone().into());
+        let read = [self.inputs(), self.root.join("support")];
+        let cmd = if MUST_BE_CONFINED.contains(&inv.tool_id.as_str()) {
+            crate::confine::command(&program, &inv.argv, &self.out(), &read)?
+        } else {
+            crate::confine::boxed(&program, &inv.argv, &self.out(), &read).unwrap_or_else(|| {
+                let mut c = Command::new(&inv.binary);
+                c.args(&inv.argv).current_dir(self.out());
+                c
+            })
+        };
         let timeout = Duration::from_secs(entry.timeout_secs);
-        let res = run_with_timeout(cmd, timeout)?;
+        let guard = crate::confine::disk_guard(&self.out());
+        let res = run_guarded(cmd, timeout, None, Some(guard))?;
+        crate::confine::remove_links(&self.out());
         self.counter += 1;
         let saved = self
             .out()
@@ -153,6 +188,9 @@ impl Session {
         Ok(())
     }
 }
+
+/// Tool entries that only run inside `confine`.
+const MUST_BE_CONFINED: &[&str] = &["gdb_trace", "gdb_memdump", "rsactftool"];
 
 pub fn find_in_path(binary: &str) -> Option<PathBuf> {
     let path = std::env::var_os("PATH")?;
@@ -262,8 +300,11 @@ mod tests {
     #[test]
     fn a_real_run_is_saved_and_logged() {
         let (_d, mut s) = sess();
-        let cargo = find_in_path("cargo").expect("cargo is on PATH when running tests");
-        let name = cargo.file_stem().unwrap().to_string_lossy().into_owned();
+        // A system program: one installed under the home folder is not seen by the sandbox the
+        // same way (cargo there also needs the user's settings).
+        let program = if cfg!(windows) { "cargo" } else { "sort" };
+        let found = find_in_path(program).expect("the program is on PATH when running tests");
+        let name = found.file_stem().unwrap().to_string_lossy().into_owned();
         s.catalogue.tools.push(ToolEntry {
             id: "selftest".into(),
             name: "t".into(),
@@ -283,7 +324,7 @@ mod tests {
         let (inv, _) = s.plan("selftest", &Answers::new()).unwrap();
         let r = s.run(&inv).unwrap();
         assert_eq!(r.exit_code, 0);
-        assert!(r.stdout.starts_with("cargo"));
+        assert!(r.stdout.starts_with(program), "{}", r.stdout);
         let log = std::fs::read_to_string(s.root.join("session.jsonl")).unwrap();
         assert!(log.contains("\"tool\":\"selftest\""));
         assert!(s.out().join("001-selftest.txt").exists());

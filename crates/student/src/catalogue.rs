@@ -116,46 +116,68 @@ fn default_timeout() -> u64 {
     60
 }
 
-/// Programs no student entry may name: shells and interpreters (arbitrary code), and tools
-/// whose job is to talk to other machines. The student edition must not reach a network.
-pub const DENIED_BINARIES: &[&str] = &[
-    "bash",
-    "sh",
-    "zsh",
-    "dash",
-    "fish",
-    "csh",
-    "ksh",
-    "cmd",
-    "powershell",
-    "pwsh",
-    "python",
-    "python3",
-    "perl",
-    "ruby",
-    "node",
-    "php",
-    "lua",
-    "curl",
-    "wget",
-    "nc",
-    "ncat",
-    "netcat",
-    "nmap",
-    "ssh",
-    "scp",
-    "sftp",
-    "telnet",
-    "ftp",
-    "socat",
-    "tcpdump",
-    "masscan",
-    "hydra",
-    "sqlmap",
-    "msfconsole",
-    "ping",
-    "dig",
-    "nslookup",
+/// The only programs an entry may start. A new one is refused until it is added here and the
+/// entry's command line is approved in `tools.approved`, so both show up in review. Nothing on
+/// the list may be a shell, an interpreter, a password cracker or a tool that talks to other
+/// machines.
+pub const ALLOWED_BINARIES: &[&str] = &[
+    "7z",
+    "ROPgadget",
+    "RsaCtfTool",
+    "analyzeHeadless",
+    "apktool",
+    "binwalk",
+    "bulk_extractor",
+    "capa",
+    "capinfos",
+    "diec",
+    "exiftool",
+    "factor",
+    "ffmpeg",
+    "ffprobe",
+    "file",
+    "fls",
+    "foremost",
+    "fsstat",
+    "gdb",
+    "gpg",
+    "icat",
+    "identify",
+    "jadx",
+    "mediainfo",
+    "mmls",
+    "nm",
+    "nth",
+    "objdump",
+    "olevba",
+    "openssl",
+    "pdf-parser",
+    "pdfid",
+    "pdftotext",
+    "pngcheck",
+    "pwn",
+    "pyinstxtractor",
+    "readelf",
+    "reglookup",
+    "rizin",
+    "rz-bin",
+    "sox",
+    "sqlite3",
+    "sstv",
+    "steghide",
+    "stegsnow",
+    "strings",
+    "tcpflow",
+    "tesseract",
+    "tshark",
+    "tsk_recover",
+    "unzip",
+    "upx",
+    "vol",
+    "xortool",
+    "xxd",
+    "zbarimg",
+    "zsteg",
 ];
 
 /// Files the tools need, written into the work folder's `support/` at start.
@@ -175,6 +197,7 @@ pub const SUPPORT_FILES: &[(&str, &str)] = &[
     ("gates.py", include_str!("../support/gates.py")),
     ("cryptogates.py", include_str!("../support/cryptogates.py")),
     ("run_script.py", include_str!("../support/run_script.py")),
+    ("blackbox.py", include_str!("../support/blackbox.py")),
     // C sources the script builds with gcc when the user allows programs to be started.
     ("native_trace.c", include_str!("../support/native_trace.c")),
     ("native_cmp.c", include_str!("../support/native_cmp.c")),
@@ -341,11 +364,9 @@ impl ToolEntry {
         {
             bail!("{}: binary must be a bare program name", self.id);
         }
-        let lower = self.binary.to_ascii_lowercase();
-        let stem = lower.strip_suffix(".exe").unwrap_or(&lower);
-        if DENIED_BINARIES.contains(&stem) {
+        if !ALLOWED_BINARIES.contains(&self.binary.as_str()) {
             bail!(
-                "{}: '{}' is not allowed in the student edition (shell, interpreter or network tool)",
+                "{}: '{}' is not one of the programs the student edition may start",
                 self.id,
                 self.binary
             );
@@ -548,6 +569,14 @@ mod tests {
             "ssh",
             "cmd.exe",
             "Powershell",
+            "hashcat",
+            "john",
+            "stegseek",
+            "python3.12",
+            "busybox",
+            "env",
+            "find",
+            "awk",
         ] {
             let j =
                 format!(r#"{{"id":"x","name":"x","category":"c","summary":"s","binary":"{bin}"}}"#);
@@ -567,6 +596,47 @@ mod tests {
         assert!(entry(&base(r#","argv":["{nothing}"]"#)).is_err());
         assert!(entry(&base(r#","params":[{"id":"u","prompt":"p","kind":"url"}]"#)).is_err());
         assert!(entry(&base("")).is_ok());
+    }
+
+    /// Every command line the app can run, locked. A changed option (`gdb -ex`, `openssl
+    /// s_client`, `tshark -i`) fails here until someone approves it with CTFA_APPROVE=1.
+    #[test]
+    fn every_command_line_is_the_approved_one() {
+        let mut lines: Vec<String> = Catalogue::embedded()
+            .unwrap()
+            .tools
+            .iter()
+            .map(|t| {
+                let choices: Vec<_> = t
+                    .params
+                    .iter()
+                    .filter(|p| !p.emit_by_choice.is_empty())
+                    .map(|p| (&p.id, &p.emit_by_choice))
+                    .collect();
+                // What may be typed into it is part of the command line too.
+                let inputs: Vec<_> = t
+                    .params
+                    .iter()
+                    .map(|p| (&p.id, p.kind, &p.pattern))
+                    .collect();
+                format!(
+                    "{} | {} | {:?} | {:?} | {:?}",
+                    t.id, t.binary, t.argv, choices, inputs
+                )
+            })
+            .collect();
+        lines.sort();
+        let now = lines.join("\n") + "\n";
+        let file = concat!(env!("CARGO_MANIFEST_DIR"), "/tools.approved");
+        if std::env::var_os("CTFA_APPROVE").is_some() {
+            std::fs::write(file, &now).unwrap();
+        }
+        let approved = std::fs::read_to_string(file).unwrap_or_default();
+        assert_eq!(
+            approved.lines().collect::<Vec<_>>(),
+            now.lines().collect::<Vec<_>>(),
+            "a tool's command line changed; if that is intended, run the tests once with CTFA_APPROVE=1"
+        );
     }
 
     #[test]

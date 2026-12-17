@@ -209,10 +209,19 @@ pub fn run_with_timeout(cmd: Command, timeout: Duration) -> Result<ExecResult> {
 }
 
 /// `run_with_timeout`, also handing each line of standard output to `watch` as it arrives.
-pub fn run_watched(
+pub fn run_watched(cmd: Command, timeout: Duration, watch: Option<Watch>) -> Result<ExecResult> {
+    run_guarded(cmd, timeout, watch, None)
+}
+
+/// Asked twice a second while a command runs; `true` ends it, the same way the time limit does.
+pub type Guard = Box<dyn FnMut() -> bool>;
+
+/// `run_watched`, ending the command when `guard` says so.
+pub fn run_guarded(
     mut cmd: Command,
     timeout: Duration,
     watch: Option<Watch>,
+    mut guard: Option<Guard>,
 ) -> Result<ExecResult> {
     cmd.stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -226,7 +235,22 @@ pub fn run_watched(
     let out = drain(child.stdout.take().context("no stdout pipe")?, watch);
     let err = drain(child.stderr.take().context("no stderr pipe")?, None);
 
-    let (exit_code, timed_out) = match child.wait_timeout(timeout)? {
+    let mut stopped = false;
+    let finished = match &mut guard {
+        None => child.wait_timeout(timeout)?,
+        Some(guard) => loop {
+            let left = timeout.saturating_sub(start.elapsed());
+            let step = left.min(Duration::from_millis(500));
+            if let Some(status) = child.wait_timeout(step)? {
+                break Some(status);
+            }
+            stopped = guard();
+            if stopped || left.is_zero() {
+                break None;
+            }
+        },
+    };
+    let (exit_code, timed_out) = match finished {
         Some(status) => (status.code().unwrap_or(-1), false),
         None => {
             // The child leads its own process group (see process_group(0) above),
@@ -252,7 +276,7 @@ pub fn run_watched(
             }
             let _ = child.kill();
             let _ = child.wait();
-            (-1, true)
+            (-1, !stopped)
         }
     };
     Ok(ExecResult {
@@ -267,6 +291,16 @@ pub fn run_watched(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn a_guard_ends_a_command_long_before_its_time_limit() {
+        let mut cmd = Command::new("sleep");
+        cmd.arg("60");
+        let r = run_guarded(cmd, Duration::from_secs(120), None, Some(Box::new(|| true))).unwrap();
+        assert!(r.duration < Duration::from_secs(30));
+        assert_eq!((r.exit_code, r.timed_out), (-1, false));
+    }
 
     /// A grandchild in a session of its own must not outlive the time limit.
     #[cfg(target_os = "linux")]

@@ -551,6 +551,13 @@ fn plan_for(rep: &Report, path: &Path, cfg: &Config) -> Vec<Action> {
             "script: run a copy of it and read what it prints",
         ));
     }
+    if cfg.run_programs && ext == "py" {
+        a.push(act(
+            "script_blackbox",
+            path,
+            "cipher script: ask its own encrypt function what each key value does, then solve the key",
+        ));
+    }
     if matches!(rep.kind, Kind::Png | Kind::Bmp) {
         let mut all = act(
             "zsteg",
@@ -820,7 +827,7 @@ pub fn compared_strings(out: &str) -> Vec<String> {
 fn try_guess(path: &Path, out_dir: &Path, guess: &str) -> String {
     use std::io::{Read, Write};
     use std::os::unix::fs::PermissionsExt;
-    use std::process::{Command, Stdio};
+    use std::process::Stdio;
     use std::time::{Duration, Instant};
     let dir = out_dir.join("run");
     let _ = std::fs::create_dir_all(&dir);
@@ -829,9 +836,11 @@ fn try_guess(path: &Path, out_dir: &Path, guess: &str) -> String {
         return "could not prepare the program\n".into();
     }
     let _ = std::fs::set_permissions(&exe, std::fs::Permissions::from_mode(0o700));
-    let mut child = match Command::new(&exe)
-        .arg(guess)
-        .current_dir(&dir)
+    let mut cmd = match crate::confine::command(&exe, &[guess.to_string()], out_dir, &[]) {
+        Ok(c) => c,
+        Err(e) => return format!("{e}\n"),
+    };
+    let mut child = match cmd
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -864,6 +873,7 @@ fn try_guess(path: &Path, out_dir: &Path, guess: &str) -> String {
             Err(_) => break,
         }
     }
+    crate::confine::remove_links(out_dir);
     let out = reader.join().unwrap_or_default();
     let printed: String = String::from_utf8_lossy(&out)
         .lines()
@@ -921,10 +931,13 @@ fn snapshot(dir: &Path) -> HashSet<PathBuf> {
         };
         for e in rd.flatten() {
             let p = e.path();
-            if p.is_dir() {
-                stack.push(p);
-            } else {
-                out.insert(p);
+            // A link could point at any file of the user's (archives can hold them): never follow.
+            match e.file_type() {
+                Ok(t) if t.is_dir() => stack.push(p),
+                Ok(t) if t.is_file() => {
+                    out.insert(p);
+                }
+                _ => {}
             }
         }
     }
@@ -1175,13 +1188,15 @@ fn run_builtin(
             crate::scripts::run("crypto_find.py", &support, path, out_dir, false)?
         }
         "script_gates" | "script_run" | "script_math" | "script_extra" | "script_invert"
-        | "script_checkfn" => {
+        | "script_checkfn" | "script_blackbox" => {
             let support = out_dir
                 .parent()
                 .map(|p| p.join("support"))
                 .unwrap_or_else(|| out_dir.join("support"));
             let (script, native) = if tool == "script_run" {
                 ("run_script.py", run_programs)
+            } else if tool == "script_blackbox" {
+                ("blackbox.py", run_programs)
             } else if tool == "script_checkfn" {
                 ("checkfn.py", false)
             } else if tool == "script_invert" {
@@ -2742,6 +2757,10 @@ mod tests {
     fn a_guess_is_tried_as_argument_and_standard_input() {
         use std::os::unix::fs::PermissionsExt;
         let d = tempfile::tempdir().unwrap();
+        // Programs only start inside a sandbox; CI installs one, so this does run there.
+        if crate::confine::command(Path::new("/usr/bin/true"), &[], d.path(), &[]).is_err() {
+            return;
+        }
         let prog = d.path().join("check");
         std::fs::write(&prog, "#!/bin/sh\nread line\nif [ \"$1\" = \"s3cr3t\" ] && [ \"$line\" = \"s3cr3t\" ]; then echo 'flag{guessed}'; else echo nope; fi\n").unwrap();
         std::fs::set_permissions(&prog, std::fs::Permissions::from_mode(0o644)).unwrap();
