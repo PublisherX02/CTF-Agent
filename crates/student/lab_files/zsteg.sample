@@ -1,0 +1,16 @@
+b1,r,lsb,xy         .. text: ["U" repeated 246 times]
+b1,r,msb,xy         .. b1,g,lsb,xy         .. b1,g,msb,xy         .. b1,b,lsb,xy         .. file: OpenPGP Secret Key
+b1,b,msb,xy         .. b1,rgb,lsb,xy       .. text: "learn{zsteg_reads_low_bits}"
+b1,rgb,msb,xy       .. b1,bgr,lsb,xy       .. b1,bgr,msb,xy       .. b2,r,lsb,xy         .. text: ")<=l==)9=<)9)}=,9=)999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999"
+b2,r,msb,xy         .. file: OpenPGP Secret Key
+b2,g,lsb,xy         .. text: ["U" repeated 13 times]
+b2,g,msb,xy         .. text: ["U" repeated 16 times]
+b2,b,lsb,xy         .. text: "\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"9999999999999999"
+b2,b,msb,xy         .. text: ["D" repeated 16 times]
+b2,rgb,lsb,xy       .. b2,rgb,msb,xy       .. b2,bgr,lsb,xy       .. b2,bgr,msb,xy       .. b3,r,lsb,xy         .. b3,r,msb,xy         .. b3,g,lsb,xy         .. b3,g,msb,xy         .. b3,b,lsb,xy         .. b3,b,msb,xy         .. b3,rgb,lsb,xy       .. b3,rgb,msb,xy       .. b3,bgr,lsb,xy       .. b3,bgr,msb,xy       .. b4,r,lsb,xy         .. b4,r,msb,xy         .. b4,g,lsb,xy         .. file: Targa image data (4096-4097) 4368 x 4368 x 16 +273 +4096 - 1-bit alpha "\020"
+b4,g,msb,xy         .. text: ["U" repeated 32 times]
+b4,b,lsb,xy         .. file: Targa image data - Map 17 x 4369 x 16 +272 +17 "\001\001\021\001\021\021\021"
+b4,b,msb,xy         .. text: "@bQs@bQs@bQs@bQs@bQs@bQs@bQs@bQs"
+b4,rgb,lsb,xy       .. file: Commodore VIC-20 +8K BASIC program, offset 0x6011, line 4105, token (0xc1)
+b4,rgb,msb,xy       .. b4,bgr,lsb,xy       .. file: 0421 Alliant compact executable not stripped
+b4,bgr,msb,xy       ..                     

@@ -1,22 +1,48 @@
 name: ci
-# Run by hand from the Actions tab: the tools job builds the whole Kali image.
+# Every pull request and every change to main is checked. The tools job builds the whole Kali
+# image (several GB), so it runs only when started by hand from the Actions tab.
 on:
+  pull_request:
+  push:
+    branches: [main]
   workflow_dispatch:
+
+# The jobs only read the code.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   rust:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - run: rustup component add clippy rustfmt
-      - run: cargo fmt -p ctfa-student -p ctfa-xtask --check
-      - run: cargo clippy -p ctfa-student -p ctfa-xtask --all-targets -- -D warnings
-      - run: cargo test --workspace
+      - run: cargo fmt -p ctfa-core -p ctfa-student -p ctfa-xtask --check
+      - run: cargo clippy --locked -p ctfa-core -p ctfa-student -p ctfa-xtask --all-targets -- -D warnings
+      - run: cargo test --locked --workspace
+
+  package:
+    # The same wheel and one-file installer a release carries, installed on a clean account.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m venv /tmp/build && /tmp/build/bin/pip install "maturin>=1.7,<2"
+      - run: /tmp/build/bin/maturin build --release -o dist
+      - run: sh packaging/make_installer.sh
+      - run: bash dist/install-ctfa.sh --no-tools --yes
+      - run: ~/.local/bin/ctfa --version
 
   tools:
-    # Builds the Kali image, runs every tool on the made-up challenges with the network off,
-    # and fails if any tool that has a test fails or a tool is missing.
-    runs-on: ubuntu-latest
+    # Runs every tool on the made-up challenges with the network off, and fails if any tool
+    # that has a test fails or a tool is missing.
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - run: docker build -f docker/Dockerfile.kali -t ctfa-student:kali .

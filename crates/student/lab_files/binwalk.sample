@@ -1,0 +1,8 @@
+
+DECIMAL       HEXADECIMAL     DESCRIPTION
+--------------------------------------------------------------------------------
+0             0x0             PNG image, 64 x 48, 8-bit/color RGB, non-interlaced
+41            0x29            Zlib compressed data, default compression
+908           0x38C           Zip archive data, at least v2.0 to extract, compressed size: 27, uncompressed size: 27, name: cargo.txt
+1029          0x405           End of Zip archive, footer length: 22
+

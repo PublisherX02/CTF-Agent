@@ -871,7 +871,7 @@ mod tests {
                 item(4, "Reverse engineering", ""),
                 item(5, "Forensics", ""),
                 item(6, "Hidden data", ""),
-                item(7, "Practice: 60 problems", "ACADEMY"),
+                item(7, "Practice: 94 problems", "ACADEMY"),
                 item(8, "Check what is installed", ""),
                 item(9, "How to play", ""),
                 item(0, "Quit", ""),

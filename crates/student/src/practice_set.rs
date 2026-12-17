@@ -2,12 +2,17 @@
 //! here comes from a real competition. Every one can be solved in the practice terminal, and a
 //! test replays each solution to prove it.
 
+use crate::practice_lessons as lessons;
 use crate::synth;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Level {
     /// Every step is told: what to type, what to look for, and why.
     GetStarted,
+    /// One lesson for each of the main tools.
+    Tools,
+    /// Published techniques, each with its source.
+    Method,
     Easy,
     Medium,
     Hard,
@@ -50,6 +55,10 @@ pub struct Problem {
     pub field: &'static str,
     pub title: &'static str,
     pub goal: &'static str,
+    /// A lesson in plain words, shown before the first step. Empty if there is none.
+    pub intro: &'static str,
+    /// Where the technique was published. Empty if it is not from a paper.
+    pub source: &'static str,
     pub files: Vec<(&'static str, Vec<u8>)>,
     /// The way of thinking about it, shown as the first hint.
     pub nudge: &'static str,
@@ -61,18 +70,18 @@ pub struct Problem {
     pub seen: String,
 }
 
-const CRYPTO: &str = "Crypto";
-const REVERSE: &str = "Reverse";
-const FORENSICS: &str = "Forensics";
-const HIDDEN: &str = "Hidden data";
+pub(crate) const CRYPTO: &str = "Crypto";
+pub(crate) const REVERSE: &str = "Reverse";
+pub(crate) const FORENSICS: &str = "Forensics";
+pub(crate) const HIDDEN: &str = "Hidden data";
 
-const STORY: &str = "The old lighthouse keeper climbed the spiral staircase every evening to light the great lamp, \
+pub(crate) const STORY: &str = "The old lighthouse keeper climbed the spiral staircase every evening to light the great lamp, \
 and the ships that passed in the dark trusted that small flame to guide them safely past the rocks. \
 Nobody in the village ever thanked him, but when the storms came they all slept soundly knowing the light was burning. ";
 
 // ------------------------------------------------------------------ ways to hide things
 
-fn b64(data: &[u8]) -> Vec<u8> {
+pub(crate) fn b64(data: &[u8]) -> Vec<u8> {
     const A: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = Vec::new();
     for c in data.chunks(3) {
@@ -108,7 +117,7 @@ fn b32(data: &[u8]) -> Vec<u8> {
     out
 }
 
-fn hex(data: &[u8]) -> Vec<u8> {
+pub(crate) fn hex(data: &[u8]) -> Vec<u8> {
     data.iter()
         .map(|b| format!("{b:02x}"))
         .collect::<String>()
@@ -134,14 +143,14 @@ fn rot13(s: &str) -> Vec<u8> {
     crate::decode::rot(s, 13).into_bytes()
 }
 
-fn xor(data: &[u8], key: &[u8]) -> Vec<u8> {
+pub(crate) fn xor(data: &[u8], key: &[u8]) -> Vec<u8> {
     data.iter()
         .zip(key.iter().cycle())
         .map(|(a, b)| a ^ b)
         .collect()
 }
 
-fn vigenere(plain: &str, key: &str) -> Vec<u8> {
+pub(crate) fn vigenere(plain: &str, key: &str) -> Vec<u8> {
     let k = key.as_bytes();
     let mut i = 0;
     plain
@@ -169,13 +178,13 @@ fn rail(plain: &str, rails: usize) -> Vec<u8> {
     rows.concat().into_bytes()
 }
 
-fn backwards(mut data: Vec<u8>) -> Vec<u8> {
+pub(crate) fn backwards(mut data: Vec<u8>) -> Vec<u8> {
     data.reverse();
     data
 }
 
 /// Bytes that are not text, so only the planted text is readable.
-fn noise(seed: u32, n: usize) -> Vec<u8> {
+pub(crate) fn noise(seed: u32, n: usize) -> Vec<u8> {
     (0..n as u32)
         .map(|i| (i.wrapping_add(seed).wrapping_mul(2654435761) >> 13) as u8 | 0x80)
         .collect()
@@ -203,7 +212,7 @@ fn wide(s: &str) -> Vec<u8> {
     s.bytes().flat_map(|b| [b, 0]).collect()
 }
 
-fn png_with(after: &[u8]) -> Vec<u8> {
+pub(crate) fn png_with(after: &[u8]) -> Vec<u8> {
     let mut p = synth::synthetic_png(24, 24);
     p.extend_from_slice(after);
     p
@@ -221,7 +230,7 @@ fn png_text(value: &[u8]) -> Vec<u8> {
     out
 }
 
-fn zip(name: &str, data: &[u8]) -> Vec<u8> {
+pub(crate) fn zip(name: &str, data: &[u8]) -> Vec<u8> {
     synth::stored_zip(name, data)
 }
 
@@ -276,6 +285,8 @@ fn p(
         field,
         title,
         goal,
+        intro: "",
+        source: "",
         files,
         nudge,
         steps: steps
@@ -292,7 +303,7 @@ fn p(
 }
 
 /// For answers the student puts together from what a command shows.
-fn seen(mut problem: Problem, what: &str) -> Problem {
+pub(crate) fn seen(mut problem: Problem, what: &str) -> Problem {
     problem.seen = what.to_string();
     problem
 }
@@ -507,6 +518,8 @@ fn told(
         field,
         title,
         goal,
+        intro: "",
+        source: "",
         files,
         nudge: "Follow the step on screen: type it exactly, then read what comes back.",
         steps: steps
@@ -584,6 +597,15 @@ pub fn all() -> Vec<Problem> {
     let mut v = easy();
     v.extend(medium());
     v.extend(hard());
-    v.extend(get_started());
+    let mut first = get_started();
+    for problem in &mut first {
+        if let Some((_, text)) = lessons::BASICS.iter().find(|b| b.0 == problem.title) {
+            problem.intro = text;
+        }
+    }
+    v.extend(first);
+    v.extend(lessons::more_basics());
+    v.extend(lessons::tools());
+    v.extend(lessons::methods());
     v
 }

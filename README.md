@@ -53,7 +53,7 @@ The release also has the Python wheel on its own, for `pip install` without any 
 | Solve a challenge automatically | Tries the methods that fit the file and shows why each one runs |
 | Look at a file | First checks: type, readable text, hidden extras, encoded strings |
 | Toolbox | Crypto, reverse engineering, forensics and hidden data, organised by job. Pick a tool, fill in the target and options, and it builds and runs the command |
-| Practice | 60 original challenges: 10 to get started, 20 easy, 20 medium, 10 hard |
+| Practice | 94 original problems: 18 to get started, 14 tool lessons, 12 methods from research papers, 20 easy, 20 medium, 10 hard |
 | How to play | A short tutorial, including what the app does not do |
 
 It also has a PNG checker and repairer, a phone-tone and Morse reader, and an MP3/MP4 metadata

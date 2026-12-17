@@ -126,7 +126,7 @@ const MAIN: &[(&str, &[&str])] = &[
     (
         "ACADEMY",
         &[
-            "Practice: 60 problems, from first steps to hard",
+            "Practice: lessons and 94 problems, from first steps to hard",
             "Check what is installed",
             "How to play: a tour of this program",
         ],

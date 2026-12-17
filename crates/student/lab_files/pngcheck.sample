@@ -1,0 +1,11 @@
+zlib warning:  different version (expected 1.3.1, using 1.3.2)
+
+File: card.png (128 bytes)
+  chunk IHDR at offset 0x0000c, length 13
+    16 x 16 image, 8-bit grayscale, non-interlaced
+  chunk tEXt at offset 0x00025, length 30, keyword: Comment
+    learn{chunks_can_talk}
+  chunk IDAT at offset 0x0004f, length 29
+    zlib: deflated, 32K window, default compression
+  chunk IEND at offset 0x00078, length 0
+No errors detected in card.png (4 chunks, 50.0% compression).

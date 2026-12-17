@@ -1,0 +1,12 @@
+
+Symbol table '.symtab' contains 9 entries:
+   Num:    Value          Size Type    Bind   Vis      Ndx Name
+     0: 0000000000000000     0 NOTYPE  LOCAL  DEFAULT  UND 
+     1: 0000000000401000    21 FUNC    LOCAL  DEFAULT    2 leave
+     2: 000000000040102b    11 FUNC    GLOBAL DEFAULT    2 close_the_gate
+     3: 0000000000401036    40 FUNC    GLOBAL DEFAULT    2 _start
+     4: 0000000000401015    11 FUNC    GLOBAL DEFAULT    2 open_the_gate
+     5: 0000000000403000     0 NOTYPE  GLOBAL DEFAULT    3 __bss_start
+     6: 0000000000403000     0 NOTYPE  GLOBAL DEFAULT    3 _edata
+     7: 0000000000403000     0 NOTYPE  GLOBAL DEFAULT    3 _end
+     8: 0000000000401020    11 FUNC    GLOBAL DEFAULT    2 unlock_with_sesame

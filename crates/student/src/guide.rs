@@ -45,9 +45,9 @@ const PAGES: &[(&str, &[&str])] = &[
     (
         "QUEST 3: LEVEL UP",
         &[
-            "Choose 7 for 60 practice problems. New? Start with Get started: it says what",
-            "to type, what to look for and why. Easy ones walk you through every step,",
-            "medium ones give hints when you ask, hard ones are yours alone.",
+            "Choose 7 for Practice. New? Start with Get started, then Tools practice (what",
+            "each tool does and how to read it), then Methods from research papers.",
+            "Then Easy, Medium (hints when you ask) and Hard (yours alone).",
             "Choose 8 to see which outside tools are installed. A missing tool is skipped.",
             "",
             "To follow the log in a second window, open another terminal in the same folder",

@@ -1,1 +1,2 @@
 *.sh text eol=lf
+crates/student/lab_files/* -text

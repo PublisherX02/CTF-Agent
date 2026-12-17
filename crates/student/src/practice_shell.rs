@@ -1,6 +1,7 @@
 //! The terminal inside Practice: a small set of commands that work on the files of one problem.
 //! It is not a shell: it runs only these commands, only on files in that problem's folder.
 
+use crate::practice_methods as methods;
 use crate::{audio, classic, decode, media, pngfix, triage};
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -10,7 +11,13 @@ pub const COMMANDS: &str = "\
   Decode:   from base64|base32|hex|binary|url|rot13|atbash|zerowidth|spaces FILE
             decode FILE (tries the usual ones)   reverse FILE   numbers FILE
   Break:    caesar FILE   xor FILE [KEY]   vigenere FILE KEY   rail FILE RAILS
-  Extract:  unzip FILE   png FILE   lsb FILE   media FILE   tones FILE
+  Extract:  unzip FILE   png FILE   lsb FILE   media FILE   tones FILE   carve FILE
+  Measure:  freq FILE   keylen FILE   vkey FILE LENGTH   entropy FILE   pairs FILE
+            crib FILE FILE WORD   vote FILE FILE FILE
+  Numbers:  gcd FILE   rsa FILE PRIME   cuberoot FILE   common FILE   wiener FILE
+  Patterns: repeats FILE
+  Words:    what WORD    explains a word, for example: what hex
+  Tools:    tool NAME FILE (in the tool lessons)
   Write:    echo TEXT > name
   Save the result of any command to a new file by adding:  > name";
 
@@ -235,6 +242,19 @@ fn unzip(dir: &Path, data: &[u8]) -> Outcome {
 
 /// The message in the lowest bit of the first colour of each pixel of an 8-bit PNG.
 fn png_lsb(data: &[u8]) -> Option<Vec<u8>> {
+    Some(
+        png_first_channel(data)?
+            .as_chunks::<8>()
+            .0
+            .iter()
+            .map(|c| c.iter().fold(0, |n, v| (n << 1) | (v & 1)))
+            .take_while(|b| *b != 0)
+            .collect(),
+    )
+}
+
+/// The first colour channel of every pixel.
+fn png_first_channel(data: &[u8]) -> Option<Vec<u8>> {
     if data.len() < 33 || !data.starts_with(b"\x89PNG") || data[24] != 8 {
         return None;
     }
@@ -269,7 +289,7 @@ fn png_lsb(data: &[u8]) -> Option<Vec<u8>> {
         .ok()?;
     let stride = w * bpp;
     let mut prev = vec![0u8; stride];
-    let mut bits = Vec::new();
+    let mut values = Vec::new();
     for line in raw.chunks_exact(stride + 1).take(h) {
         let mut row = line[1..].to_vec();
         for i in 0..stride {
@@ -295,17 +315,10 @@ fn png_lsb(data: &[u8]) -> Option<Vec<u8>> {
             };
             row[i] = row[i].wrapping_add(add as u8);
         }
-        bits.extend(row.chunks(bpp).map(|p| p[0] & 1));
+        values.extend(row.chunks(bpp).map(|p| p[0]));
         prev = row;
     }
-    Some(
-        bits.as_chunks::<8>()
-            .0
-            .iter()
-            .map(|c| c.iter().fold(0, |n, b| (n << 1) | b))
-            .take_while(|b| *b != 0)
-            .collect(),
-    )
+    Some(values)
 }
 
 /// Run one line typed in the practice terminal.
@@ -339,6 +352,9 @@ pub fn run(dir: &Path, line: &str) -> Outcome {
             None => done(text),
         };
     }
+    if verb == "what" {
+        return done(crate::practice_words::explain(words.get(1).copied()));
+    }
     let file_at = if verb == "from" { 2 } else { 1 };
     let Some(name) = words.get(file_at) else {
         return fail("Which file? Type 'ls' to see them.");
@@ -351,7 +367,64 @@ pub fn run(dir: &Path, line: &str) -> Outcome {
     };
     let arg = words.get(file_at + 1).copied();
     let text = || String::from_utf8_lossy(&data).into_owned();
+    // Commands that read more than one file.
+    let read = |n: &str| {
+        file_in(dir, n)
+            .and_then(|p| std::fs::read(p).map_err(|_| format!("No file called '{n}' here.")))
+    };
     let out: Vec<u8> = match verb {
+        "crib" => {
+            let Some(other) = words.get(2) else {
+                return fail("Type: crib FILE FILE WORD");
+            };
+            // The word may have spaces in it, and may be given in quotes.
+            let word = line.splitn(4, ' ').nth(3).unwrap_or("").trim_matches('"');
+            match read(other) {
+                Ok(second) => methods::crib(&data, &second, word.as_bytes()).into_bytes(),
+                Err(e) => return fail(e),
+            }
+        }
+        "vote" => {
+            let mut readings = vec![data.clone()];
+            for n in &words[2..] {
+                match read(n) {
+                    Ok(d) => readings.push(d),
+                    Err(e) => return fail(e),
+                }
+            }
+            methods::vote(&readings).into_bytes()
+        }
+        "freq" => methods::freq(&data).into_bytes(),
+        "repeats" => methods::repeats(&data).into_bytes(),
+        "common" => methods::common(&data).into_bytes(),
+        "wiener" => methods::wiener(&data).into_bytes(),
+        "keylen" => methods::keylen(&data).into_bytes(),
+        "vkey" => methods::vkey(&data, arg.and_then(|a| a.parse().ok()).unwrap_or(0)).into_bytes(),
+        "gcd" => methods::gcd_of(&data).into_bytes(),
+        "rsa" => methods::rsa(&data, arg.unwrap_or("")).into_bytes(),
+        "cuberoot" => methods::cuberoot(&data).into_bytes(),
+        "entropy" => methods::entropy(&data).into_bytes(),
+        "pairs" => match png_first_channel(&data) {
+            Some(values) => methods::pairs(&values).into_bytes(),
+            None => return fail("pairs reads PNG pictures."),
+        },
+        "carve" => {
+            let mut found = String::new();
+            for (i, (at, ext, bytes)) in methods::carve(&data).into_iter().enumerate() {
+                let to = format!("carved-{}.{ext}", i + 1);
+                if let Err(e) = std::fs::write(dir.join(&to), bytes) {
+                    return fail(e.to_string());
+                }
+                found += &format!(
+                    "offset {at}: a {ext} file of {} bytes, saved as {to}\n",
+                    bytes.len()
+                );
+            }
+            if found.is_empty() {
+                return fail("No PNG or ZIP found inside.");
+            }
+            found.into_bytes()
+        }
         "cat" => data.clone(),
         "strings" => printable_runs(&data),
         "strings16" => wide_runs(&data),

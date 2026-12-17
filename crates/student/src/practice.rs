@@ -4,8 +4,10 @@
 //! asked. Hard: no help.
 
 use crate::menu::{ask, pick, tool_flow};
+use crate::practice_labs;
+use crate::practice_lessons as lessons;
 use crate::practice_set::{Level, Problem, all};
-use crate::practice_shell::{COMMANDS, run};
+use crate::practice_shell::{COMMANDS, Outcome, run};
 use crate::session::Session;
 use crate::stage;
 use crate::ui;
@@ -18,6 +20,14 @@ const LEVELS: &[(Level, &str)] = &[
     (
         Level::GetStarted,
         "Get started: told what to type, what to look for, and why",
+    ),
+    (
+        Level::Tools,
+        "Tools practice: what each main tool does and how to read it",
+    ),
+    (
+        Level::Method,
+        "Methods: published techniques, tried by hand",
     ),
     (
         Level::Easy,
@@ -53,7 +63,12 @@ fn say(out: &mut dyn Write, text: &str) -> std::io::Result<()> {
 
 /// Whether this level walks the student through every step.
 fn guided(level: Level) -> bool {
-    matches!(level, Level::GetStarted | Level::Easy)
+    !matches!(level, Level::Medium | Level::Hard)
+}
+
+/// Whether a command other than the one asked for is pointed out.
+fn strict(level: Level) -> bool {
+    matches!(level, Level::GetStarted | Level::Tools | Level::Method)
 }
 
 /// The companion's next instruction on a guided problem.
@@ -68,12 +83,19 @@ fn guide_step(out: &mut dyn Write, p: &Problem, at: usize) -> std::io::Result<()
                 s.why,
                 s.observe
             );
-            say(out, &text)
+            // The window's speech bubble is narrow: the whole step goes in the main pane
+            // and the character only says what to type.
+            if stage::active() {
+                writeln!(out, "\n{text}")?;
+                say(out, &format!("Step {}: type  {}", at + 1, s.command))
+            } else {
+                say(out, &text)
+            }
         }
         None => say(
             out,
-            "You have seen the flag. Now hand it in: type  submit  then a space, then the flag \
-             exactly as it appeared, from learn{ to }.",
+            "You have what you need. Now hand it in: type  submit, a space, then the flag, \
+             from learn{ to }.",
         ),
     }
 }
@@ -108,6 +130,12 @@ fn play(
     writeln!(out, "{} Files: {}", ui::side(), names.join(", "))?;
     writeln!(out, "{} Folder: {}", ui::side(), dir.display())?;
     writeln!(out, "{}", ui::footer())?;
+    if !p.intro.is_empty() {
+        writeln!(out, "\n{}\n{}", ui::title("The idea"), p.intro)?;
+    }
+    if !p.source.is_empty() {
+        writeln!(out, "Source: {}", p.source)?;
+    }
     let extra = match p.level {
         Level::Medium => "  hint  help",
         _ => "",
@@ -117,7 +145,9 @@ fn play(
         "Practice terminal. Type:  commands  submit FLAG  toolbox  back{extra}"
     )?;
     stage::send(stage::Event::Buttons(match p.level {
-        Level::GetStarted | Level::Easy => vec!["hint", "ls", "commands", "back"],
+        Level::GetStarted | Level::Tools | Level::Method | Level::Easy => {
+            vec!["hint", "ls", "commands", "back"]
+        }
         Level::Medium => vec!["hint", "help", "ls", "commands", "back"],
         Level::Hard => vec!["ls", "commands", "back"],
     }));
@@ -139,7 +169,8 @@ fn play(
                 return Ok(true);
             }
             "commands" => writeln!(out, "{COMMANDS}")?,
-            "toolbox" | "tool" => tool_flow(session, input, out)?,
+            "toolbox" => tool_flow(session, input, out)?,
+            "tool" if rest.is_empty() => tool_flow(session, input, out)?,
             "submit" => {
                 if rest.trim() == p.flag {
                     mark_solved(&root, number);
@@ -147,6 +178,12 @@ fn play(
                     say(out, "What you used:")?;
                     for s in &p.steps {
                         writeln!(out, "     {}  {}", ui::title(&s.command), ui::dim(s.why))?;
+                    }
+                    if let Some(text) = lessons::remember(p.title) {
+                        writeln!(out, "{} {text}", ui::title("Remember:"))?;
+                    }
+                    if !p.source.is_empty() {
+                        writeln!(out, "Read more: {}", p.source)?;
                     }
                     stage::send(stage::Event::Buttons(Vec::new()));
                     say(
@@ -197,7 +234,14 @@ fn play(
             },
             "hint" | "help" => guide_step(out, p, step)?,
             _ => {
-                let result = run(&dir, line);
+                let result = if verb == "tool" {
+                    match practice_labs::run(session, &dir, line) {
+                        Ok(text) => Outcome { ok: true, text },
+                        Err(text) => Outcome { ok: false, text },
+                    }
+                } else {
+                    run(&dir, line)
+                };
                 if result.ok {
                     writeln!(out, "{}", result.text)?;
                 } else {
@@ -212,7 +256,7 @@ fn play(
                         }
                         guide_step(out, p, step)?;
                     }
-                } else if p.level == Level::GetStarted
+                } else if strict(p.level)
                     && let Some(s) = done
                 {
                     say(
@@ -290,7 +334,9 @@ mod tests {
     fn each_level_has_its_problems_of_several_kinds() {
         let problems = all();
         for (level, want) in [
-            (Level::GetStarted, 10),
+            (Level::GetStarted, 18),
+            (Level::Tools, 14),
+            (Level::Method, 12),
             (Level::Easy, 20),
             (Level::Medium, 20),
             (Level::Hard, 10),
@@ -298,7 +344,13 @@ mod tests {
             let these: Vec<&Problem> = problems.iter().filter(|p| p.level == level).collect();
             assert_eq!(these.len(), want, "{level:?}");
             let kinds: BTreeSet<&str> = these.iter().map(|p| p.field).collect();
-            assert_eq!(kinds.len(), 4, "{level:?}: {kinds:?}");
+            // Tool and method lessons need not touch every field.
+            let fields = if matches!(level, Level::Tools | Level::Method) {
+                3
+            } else {
+                4
+            };
+            assert!(kinds.len() >= fields, "{level:?}: {kinds:?}");
         }
         let flags: BTreeSet<&str> = problems.iter().map(|p| p.flag.as_str()).collect();
         assert_eq!(flags.len(), problems.len(), "a flag is used twice");
@@ -314,7 +366,24 @@ mod tests {
             }
             let mut printed = String::new();
             for step in &p.steps {
-                let r = run(d.path(), &step.command);
+                // Tool steps replay the recorded run, so the check does not depend on
+                // which tools this computer has.
+                let r = if step.command.starts_with("tool ") {
+                    let (command, save) = match step.command.split_once('>') {
+                        Some((c, s)) => (c, Some(s.trim())),
+                        None => (step.command.as_str(), None),
+                    };
+                    let (lab, file, _) = crate::practice_labs::parse(command).unwrap();
+                    assert!(d.path().join(file).is_file(), "{}", step.command);
+                    let text = crate::practice_labs::recorded(lab);
+                    if let Some(to) = save {
+                        std::fs::write(d.path().join(to), &text).unwrap();
+                    }
+                    Outcome { ok: true, text }
+                } else {
+                    run(d.path(), &step.command)
+                };
+                assert!(r.ok, "#{} {}: {}: {}", i + 1, p.title, step.command, r.text);
                 printed += &r.text;
                 printed.push('\n');
             }
@@ -339,7 +408,7 @@ mod tests {
     #[test]
     fn easy_guides_medium_helps_on_request_and_hard_does_not() {
         let easy = session_run(
-            "2\n1\nidentify noise.bin\nstrings noise.bin\nsubmit learn{strings_find_text}\n0\n0\n",
+            "4\n1\nidentify noise.bin\nstrings noise.bin\nsubmit learn{strings_find_text}\n0\n0\n",
         );
         assert!(
             easy.contains("Step 1 of 2") && easy.contains("Step 2 of 2"),
@@ -349,13 +418,13 @@ mod tests {
             easy.contains("CORRECT") && easy.contains("[done]"),
             "{easy}"
         );
-        let medium = session_run("3\n1\nhint\nhelp\nsubmit no\nback\n0\n0\n");
+        let medium = session_run("5\n1\nhint\nhelp\nsubmit no\nback\n0\n0\n");
         assert!(
             medium.contains("Hint 1:") && medium.contains("Try:  caesar"),
             "{medium}"
         );
         assert!(medium.contains("Not that"));
-        let hard = session_run("4\n1\nhint\nhelp\nback\n0\n0\n");
+        let hard = session_run("6\n1\nhint\nhelp\nback\n0\n0\n");
         assert_eq!(hard.matches("No help at this level").count(), 2, "{hard}");
         assert!(!hard.contains("Try:"));
     }
@@ -374,6 +443,75 @@ mod tests {
         ] {
             assert!(shown.contains(want), "{want} missing from {shown}");
         }
+    }
+
+    /// What a lesson says a command will show has to be what it shows.
+    #[test]
+    fn method_lessons_show_what_they_promise() {
+        let shown = |title: &str, command: &str| -> String {
+            let p = all().into_iter().find(|p| p.title == title).unwrap();
+            let d = tempfile::tempdir().unwrap();
+            for (name, bytes) in &p.files {
+                std::fs::write(d.path().join(name), bytes).unwrap();
+            }
+            run(d.path(), command).text
+        };
+        let has = |title: &str, command: &str, want: &str| {
+            let text = shown(title, command);
+            assert!(
+                text.contains(want),
+                "{command}: {want} missing from\n{text}"
+            );
+        };
+        has("Counting letters", "freq message.txt", "shifted by 11");
+        has("How long is the key?", "vkey message.txt 6", "key: harbor");
+        has(
+            "Two messages, one pad",
+            "crib one.bin two.bin learn{",
+            "  0 : the me",
+        );
+        has("Keys that share a prime", "gcd keys.txt", "= 2147483647");
+        has(
+            "Keys that repeat themselves",
+            "repeats message.txt",
+            "   6   100%",
+        );
+        has(
+            "One number, two locks",
+            "common keys.txt",
+            "learn{same_n_twice}",
+        );
+        has("A private key too small", "wiener key.txt", "d = 2011");
+        let apart = |name: &str| -> f64 {
+            let text = shown("Which picture was touched?", &format!("pairs {name}"));
+            let after = text.split("differ by ").nth(1).unwrap();
+            after.split('%').next().unwrap().parse().unwrap()
+        };
+        assert!(apart("first.png") > 90.0 && apart("second.png") < 30.0);
+        let lengths = shown("How long is the key?", "keylen message.txt");
+        let at = |key: usize| -> f64 {
+            let line = lengths.lines().nth(key).unwrap();
+            line.split_whitespace().nth(1).unwrap().parse().unwrap()
+        };
+        assert!(
+            at(6) > 0.06 && (1..=10).all(|k| at(k) <= at(6)),
+            "{lengths}"
+        );
+    }
+
+    #[test]
+    fn every_lesson_ends_with_something_to_remember() {
+        for p in all() {
+            if matches!(p.level, Level::GetStarted | Level::Tools | Level::Method) {
+                assert!(lessons::remember(p.title).is_some(), "{}", p.title);
+            }
+        }
+        assert!(run(Path::new("."), "what hex").text.starts_with("hex:"));
+        assert!(
+            run(Path::new("."), "what nonsense")
+                .text
+                .contains("I can explain")
+        );
     }
 
     #[test]

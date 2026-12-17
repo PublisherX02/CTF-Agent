@@ -1,0 +1,79 @@
+// ===== leave at 00401000
+void leave(void)
+
+{
+  syscall();
+  do {
+                    /* WARNING: Do nothing block with infinite loop */
+  } while( true );
+}
+
+// ===== check_password at 00401015
+undefined8 check_password(char *param_1)
+
+{
+  undefined8 uVar1;
+
+  if (param_1[6] == 'd') {
+    if (param_1[7] == 'e') {
+      if (param_1[8] == 'c') {
+        if (param_1[9] == 'o') {
+          if (param_1[10] == 'd') {
+            if (param_1[0xb] == 'e') {
+              if (param_1[0xc] == 'd') {
+                if ((((*param_1 == 'l') && (param_1[1] == 'e')) && (param_1[2] == 'a')) &&
+                   (((param_1[3] == 'r' && (param_1[4] == 'n')) &&
+                    ((param_1[5] == '{' && (param_1[0xd] == '}')))))) {
+                  uVar1 = 1;
+                }
+                else {
+                  uVar1 = 0;
+                }
+              }
+              else {
+                uVar1 = 0;
+              }
+            }
+            else {
+              uVar1 = 0;
+            }
+          }
+          else {
+            uVar1 = 0;
+          }
+        }
+        else {
+          uVar1 = 0;
+        }
+      }
+      else {
+        uVar1 = 0;
+      }
+    }
+    else {
+      uVar1 = 0;
+    }
+  }
+  else {
+    uVar1 = 0;
+  }
+  return uVar1;
+}
+
+// ===== _start at 0040113c
+void processEntry _start(void)
+
+{
+  undefined4 uVar1;
+
+  uVar1 = check_password(typed_0);
+  leave(uVar1);
+  return;
+}
+
+// decompiled 3 functions
+INFO  ANALYZING changes made by post scripts: file:///tmp/gate (HeadlessAnalyzer)
+INFO  REPORT: Post-analysis succeeded for file: file:///tmp/gate (HeadlessAnalyzer)
+INFO  /gate: file created (student) (LocalFileSystem)
+INFO  REPORT: Save succeeded for: /gate (p:/gate) (HeadlessAnalyzer)
+INFO  REPORT: Import succeeded (HeadlessAnalyzer)

@@ -1,0 +1,22 @@
+0x00002000 0x00402000 9 10 (.rodata) ascii Password:
+0x0000200a 0x0040200a 21 22 (.rodata) ascii learn{rizin_reads_it}
+0x00002030 0x00402030 4 4 (.eh_frame) ascii 
+0x00002052 0x00402052 4 5 (.eh_frame) ascii H
+0x000020ae 0x004020ae 4 5 (.eh_frame) ascii z
+0x00003010 0xffffffffffffffff 29 30 (.comment) ascii GCC: (Debian 16.2.0-5) 16.2.0
+0x00003121 0x00000000 6 7 (.strtab) ascii banner
+0x00003128 0x00000007 6 7 (.strtab) ascii secret
+0x0000312f 0x0000000e 4 5 (.strtab) ascii same
+0x00003134 0x00000013 5 6 (.strtab) ascii leave
+0x0000313e 0x0000001d 11 12 (.strtab) ascii __bss_start
+0x0000314a 0x00000029 6 7 (.strtab) ascii _edata
+0x00003151 0x00000030 4 5 (.strtab) ascii _end
+0x00003157 0x00000000 7 8 (.shstrtab) ascii .symtab
+0x0000315f 0x00000008 7 8 (.shstrtab) ascii .strtab
+0x00003167 0x00000010 9 10 (.shstrtab) ascii .shstrtab
+0x00003171 0x0000001a 18 19 (.shstrtab) ascii .note.gnu.build-id
+0x00003184 0x0000002d 5 6 (.shstrtab) ascii .text
+0x0000318a 0x00000033 7 8 (.shstrtab) ascii .rodata
+0x00003192 0x0000003b 9 10 (.shstrtab) ascii .eh_frame
+0x0000319c 0x00000045 5 6 (.shstrtab) ascii .data
+0x000031a2 0x0000004b 8 9 (.shstrtab) ascii .comment

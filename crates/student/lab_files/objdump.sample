@@ -1,0 +1,39 @@
+
+vault:     file format elf64-x86-64
+
+
+Disassembly of section .text:
+
+0000000000401000 <leave>:
+  401000:	55                   	push   rbp
+  401001:	48 89 e5             	mov    rbp,rsp
+  401004:	89 7d fc             	mov    DWORD PTR [rbp-0x4],edi
+  401007:	b8 3c 00 00 00       	mov    eax,0x3c
+  40100c:	8b 55 fc             	mov    edx,DWORD PTR [rbp-0x4]
+  40100f:	89 d7                	mov    edi,edx
+  401011:	0f 05                	syscall
+  401013:	eb fe                	jmp    401013 <leave+0x13>
+
+0000000000401015 <check_code>:
+  401015:	55                   	push   rbp
+  401016:	48 89 e5             	mov    rbp,rsp
+  401019:	89 7d fc             	mov    DWORD PTR [rbp-0x4],edi
+  40101c:	81 7d fc 69 7a 00 00 	cmp    DWORD PTR [rbp-0x4],0x7a69
+  401023:	0f 94 c0             	sete   al
+  401026:	0f b6 c0             	movzx  eax,al
+  401029:	5d                   	pop    rbp
+  40102a:	c3                   	ret
+
+000000000040102b <_start>:
+  40102b:	55                   	push   rbp
+  40102c:	48 89 e5             	mov    rbp,rsp
+  40102f:	48 83 ec 10          	sub    rsp,0x10
+  401033:	c7 45 fc 00 00 00 00 	mov    DWORD PTR [rbp-0x4],0x0
+  40103a:	8b 45 fc             	mov    eax,DWORD PTR [rbp-0x4]
+  40103d:	89 c7                	mov    edi,eax
+  40103f:	e8 d1 ff ff ff       	call   401015 <check_code>
+  401044:	89 c7                	mov    edi,eax
+  401046:	e8 b5 ff ff ff       	call   401000 <leave>
+  40104b:	90                   	nop
+  40104c:	c9                   	leave
+  40104d:	c3                   	ret
