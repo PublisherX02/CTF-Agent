@@ -72,15 +72,33 @@ fn answer(input: &mut dyn BufRead) -> Result<Option<String>> {
     Ok(Some(line.trim().to_ascii_lowercase()))
 }
 
-/// Ask for agreement. Anything but a clear yes, or no input at all, means no.
+const TRIES: usize = 3;
+
+/// Ask for agreement. Only a clear yes accepts. An empty line or no input means no at once; an
+/// answer that is neither gets asked again.
 pub fn accept(input: &mut dyn BufRead, out: &mut dyn Write) -> Result<bool> {
     write!(out, "\n{}", window("USER AGREEMENT", AGREEMENT))?;
-    write!(
-        out,
-        "Type \"I agree\" to continue, or press Enter to quit: "
-    )?;
-    out.flush()?;
-    let ok = matches!(answer(input)?.as_deref(), Some("i agree" | "agree" | "yes"));
+    let mut ok = false;
+    for _ in 0..TRIES {
+        write!(
+            out,
+            "Type \"I agree\" to continue, or press Enter to quit: "
+        )?;
+        out.flush()?;
+        let Some(said) = answer(input)? else {
+            break;
+        };
+        // Copied from the screen, the words often arrive with their quotes.
+        match said.trim_matches(['"', '\'']).trim() {
+            "i agree" | "agree" | "yes" => ok = true,
+            "" | "no" | "quit" => {}
+            _ => {
+                writeln!(out, "\nThat was not \"I agree\".")?;
+                continue;
+            }
+        }
+        break;
+    }
     if !ok {
         writeln!(out, "\nThe agreement was not accepted. Nothing was run.")?;
     }
@@ -102,6 +120,11 @@ mod tests {
         for yes in ["I agree\n", "agree\n", "YES\n"] {
             assert!(run(yes).0, "{yes}");
         }
+        // A slip is asked again; quotes copied with the words do not matter.
+        assert!(run("I agre\nI agree\n").0);
+        assert!(run("\"I agree\"\n").0);
+        assert!(!run("a\nb\nc\nI agree\n").0, "three tries only");
+        assert!(!run("\nI agree\n").0, "Enter alone quits");
         for no in ["", "\n", "no\n", "i do not agree\n"] {
             assert!(!run(no).0, "{no:?}");
         }

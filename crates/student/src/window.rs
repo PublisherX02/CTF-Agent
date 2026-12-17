@@ -9,8 +9,8 @@ use crate::{agreement, menu};
 use anyhow::Result;
 use ratatui::Frame;
 use ratatui::crossterm::event::{
-    self, DisableMouseCapture, EnableMouseCapture, Event as Input, KeyCode, KeyEvent, KeyEventKind,
-    KeyModifiers, MouseButton, MouseEventKind,
+    self, DisableBracketedPaste, DisableMouseCapture, EnableBracketedPaste, EnableMouseCapture,
+    Event as Input, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButton, MouseEventKind,
 };
 use ratatui::crossterm::execute;
 use ratatui::layout::{Constraint, Layout, Position, Rect};
@@ -71,6 +71,8 @@ pub struct App {
     history: Vec<String>,
     recall: usize,
     animate: bool,
+    /// Esc was pressed once on the menu whose way back is out of the program.
+    leaving: bool,
     clicks: Vec<(Rect, Target)>,
     pub closed: bool,
 }
@@ -93,6 +95,7 @@ impl App {
             history: Vec::new(),
             recall: 0,
             animate,
+            leaving: false,
             clicks: Vec::new(),
             closed: false,
         };
@@ -200,21 +203,23 @@ impl App {
             return None;
         }
         let entries = self.menu.as_ref().map_or(0, |m| m.1.len());
+        let leaving = std::mem::take(&mut self.leaving);
+        let control = key.modifiers.contains(KeyModifiers::CONTROL);
+        let alt = key.modifiers.contains(KeyModifiers::ALT);
         match key.code {
-            KeyCode::Char('c' | 'q') if key.modifiers.contains(KeyModifiers::CONTROL) => {
+            KeyCode::Char('c' | 'q') if control && !alt => {
                 self.closed = true;
                 None
             }
+            // Some terminals send Backspace as Ctrl+H.
+            KeyCode::Char('h') if control && !alt => {
+                self.typed.pop();
+                None
+            }
+            // Other shortcuts are not text. Ctrl and Alt together is AltGr, which types characters.
+            KeyCode::Char(_) if control != alt => None,
             KeyCode::Char(c) => {
-                if self.busy.is_none() {
-                    self.typed.push(c);
-                    // Typing a number moves the highlight to it.
-                    if let Some(m) = &self.menu
-                        && let Some(i) = m.1.iter().position(|it| it.key == self.typed)
-                    {
-                        self.selected = i;
-                    }
-                }
+                self.insert(&c.to_string());
                 None
             }
             KeyCode::Backspace => {
@@ -254,7 +259,15 @@ impl App {
                 None
             }
             KeyCode::Esc => {
-                if self.menu.is_some() {
+                let quits = self
+                    .menu
+                    .as_ref()
+                    .is_some_and(|m| m.1.iter().any(|it| it.key == "0" && it.label == "Quit"));
+                if quits && !leaving {
+                    self.leaving = true;
+                    self.say("Press Esc again to quit.");
+                    None
+                } else if self.menu.is_some() {
                     self.submit("0".to_string())
                 } else {
                     self.typed.clear();
@@ -269,6 +282,32 @@ impl App {
                 self.submit(line)
             }
             _ => None,
+        }
+    }
+
+    /// Text the terminal pasted. It goes into the input line and runs only when Enter is pressed:
+    /// line breaks become spaces and control characters are dropped.
+    pub fn paste(&mut self, text: &str) {
+        self.leaving = false;
+        let line = text
+            .split(['\r', '\n'])
+            .map(|l| l.replace('\t', " ").replace(|c: char| c.is_control(), ""))
+            .filter(|l| !l.is_empty())
+            .collect::<Vec<_>>()
+            .join(" ");
+        self.insert(&line);
+    }
+
+    fn insert(&mut self, text: &str) {
+        if self.busy.is_some() {
+            return;
+        }
+        self.typed.push_str(text);
+        // Typing a number moves the highlight to it.
+        if let Some(m) = &self.menu
+            && let Some(i) = m.1.iter().position(|it| it.key == self.typed)
+        {
+            self.selected = i;
         }
     }
 
@@ -653,7 +692,11 @@ struct Restore;
 
 impl Drop for Restore {
     fn drop(&mut self) {
-        let _ = execute!(std::io::stdout(), DisableMouseCapture);
+        let _ = execute!(
+            std::io::stdout(),
+            DisableMouseCapture,
+            DisableBracketedPaste
+        );
         ratatui::restore();
         stage::close();
     }
@@ -663,7 +706,7 @@ fn drive(events: &Receiver<Event>, lines: Sender<String>) -> Result<()> {
     let animate = std::env::var_os("CTFA_NO_ANIM").is_none();
     let mut terminal = ratatui::try_init()?;
     let _restore = Restore;
-    execute!(std::io::stdout(), EnableMouseCapture)?;
+    execute!(std::io::stdout(), EnableMouseCapture, EnableBracketedPaste)?;
     let mut app = App::new(animate);
     let mut last = Instant::now();
     while !app.closed {
@@ -676,6 +719,7 @@ fn drive(events: &Receiver<Event>, lines: Sender<String>) -> Result<()> {
         if event::poll(TICK.saturating_sub(last.elapsed()))? {
             match event::read()? {
                 Input::Key(k) => sent = app.key(k),
+                Input::Paste(text) => app.paste(&text),
                 Input::Mouse(m) => match m.kind {
                     MouseEventKind::Down(MouseButton::Left) => sent = app.click(m.column, m.row),
                     MouseEventKind::ScrollUp => app.scroll_by(true),
@@ -747,6 +791,56 @@ mod tests {
                     + "\n"
             })
             .collect()
+    }
+
+    #[test]
+    fn backspace_sent_as_ctrl_h_erases_and_other_shortcuts_type_nothing() {
+        let mut app = App::new(false);
+        app.apply(Event::Prompt("name> ".into()));
+        for c in "abc".chars() {
+            press(&mut app, KeyCode::Char(c));
+        }
+        let with = |app: &mut App, c, m| app.key(KeyEvent::new(KeyCode::Char(c), m));
+        with(&mut app, 'h', KeyModifiers::CONTROL);
+        with(&mut app, 'v', KeyModifiers::CONTROL);
+        with(&mut app, 'x', KeyModifiers::ALT);
+        // AltGr on Windows arrives as both.
+        with(&mut app, '{', KeyModifiers::CONTROL | KeyModifiers::ALT);
+        assert_eq!(press(&mut app, KeyCode::Enter), Some("ab{".into()));
+    }
+
+    #[test]
+    fn pasted_text_waits_for_enter_and_cannot_quit() {
+        let mut app = App::new(false);
+        app.apply(Event::Prompt("text> ".into()));
+        app.paste("first line\r\n\u{3}second\u{1b}[31m\n0\n");
+        assert!(!app.closed);
+        assert_eq!(
+            press(&mut app, KeyCode::Enter),
+            Some("first line second[31m 0".into())
+        );
+    }
+
+    #[test]
+    fn esc_asks_once_more_before_it_quits_the_program() {
+        let mut app = App::new(false);
+        let menu = |back: &str| {
+            Event::Menu(
+                "Pick".into(),
+                vec![Item {
+                    key: "0".into(),
+                    label: back.into(),
+                    group: None,
+                }],
+            )
+        };
+        app.apply(menu("Quit"));
+        assert_eq!(press(&mut app, KeyCode::Esc), None);
+        press(&mut app, KeyCode::Down);
+        assert_eq!(press(&mut app, KeyCode::Esc), None, "another key disarms");
+        assert_eq!(press(&mut app, KeyCode::Esc), Some("0".into()));
+        app.apply(menu("Back"));
+        assert_eq!(press(&mut app, KeyCode::Esc), Some("0".into()));
     }
 
     fn press(app: &mut App, code: KeyCode) -> Option<String> {
