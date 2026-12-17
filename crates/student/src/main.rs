@@ -11,7 +11,7 @@
 //!   ctfa-student media FILE      hidden tags and text in an MP3 or MP4
 //!   ctfa-student tools           list the tools it can run
 //!   ctfa-student selftest [--fixtures DIR] [--strict]   run every tool on made-up challenges
-//! Option: --work FOLDER (default ./ctfa-work)
+//! Option: --work FOLDER (default ./ctfa-work, or ~/ctfa-work where this folder is read-only)
 //! Option: --accept-agreement (for scripts: the user agreement is otherwise asked at every launch)
 
 use anyhow::Result;
@@ -21,7 +21,7 @@ use std::path::PathBuf;
 
 fn main() -> Result<()> {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
-    let mut work = PathBuf::from("ctfa-work");
+    let mut work = default_work();
     if let Some(i) = args.iter().position(|a| a == "--work") {
         if i + 1 < args.len() {
             work = PathBuf::from(args.remove(i + 1));
@@ -37,7 +37,14 @@ fn main() -> Result<()> {
         None => false,
     };
     // Checking an installation runs nothing of the player's, so it needs no agreement.
+    // With a person at a terminal the whole program, agreement included, lives in one window.
+    let windowed = args.is_empty()
+        && io::IsTerminal::is_terminal(&io::stdin())
+        && io::IsTerminal::is_terminal(&io::stdout())
+        && std::env::var_os("CTFA_PLAIN").is_none()
+        && std::env::var("TERM").is_ok_and(|t| t != "dumb");
     if !accepted
+        && !windowed
         && !matches!(
             args.first().map(String::as_str),
             Some("selftest" | "doctor" | "watch")
@@ -59,6 +66,13 @@ fn main() -> Result<()> {
     }
     let mut session = Session::open(&work)?;
     match args.first().map(String::as_str) {
+        None if windowed => {
+            ctfa_student::log::start(Some(&work.join("live.log")), true)?;
+            if !ctfa_student::window::run(&mut session, accepted)? {
+                std::process::exit(3);
+            }
+            Ok(())
+        }
         None => {
             let stdin = io::stdin();
             let mut input = BufReader::new(stdin.lock());
@@ -238,5 +252,27 @@ fn main() -> Result<()> {
             eprintln!("unknown command: {other}");
             std::process::exit(2);
         }
+    }
+}
+
+/// The work folder here, or in the home folder when this one cannot be written to, such as a
+/// Windows system folder seen from WSL.
+fn default_work() -> PathBuf {
+    let here = PathBuf::from("ctfa-work");
+    let probe = here.join(".write-test");
+    if std::fs::create_dir_all(&here).is_ok() && std::fs::write(&probe, b"").is_ok() {
+        let _ = std::fs::remove_file(probe);
+        return here;
+    }
+    match std::env::var_os("HOME") {
+        Some(home) => {
+            let there = PathBuf::from(home).join("ctfa-work");
+            eprintln!(
+                "This folder is read-only; working in {} instead.",
+                there.display()
+            );
+            there
+        }
+        None => here,
     }
 }

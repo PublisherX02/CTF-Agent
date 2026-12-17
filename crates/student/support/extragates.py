@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Second set of gates, chosen by file type. Reads files only; starts no program; no network.
+"""Second set of gates, chosen by file type. Reads files; the only program it starts is the text reader (tesseract); no network. Raw machine
+code is run in a CPU emulator, which has no access to this computer.
 
 Usage: python3 -I extragates.py <abs target file>
 
@@ -8,11 +9,12 @@ Usage: python3 -I extragates.py <abs target file>
   unknown   XOR key recovered from the header a file type must start with
   pcap      USB keyboard reports typed out, mouse movement drawn
   wav       lowest bit of each sample
-  png/jpeg  palette and quantisation-table bytes, embedded thumbnail
+  png/jpeg  palette and quantisation-table bytes, embedded thumbnail, encoded text read by OCR
+  code      boot sectors and machine code written as numbers, run in an emulator
 
 Ideas from community notes (ljagiello/ctf-skills, Katana, lantern); the code is our own.
 """
-import base64, binascii, math, os, random, re, signal, struct, sys, zlib
+import base64, binascii, collections, itertools, math, os, random, re, signal, struct, subprocess, sys, zlib
 
 FLAG = re.compile(rb"(?i:picoCTF|Securinets|flag|CTF|[A-Za-z0-9_]{0,12}CTF)\{[ -~]{3,200}?\}")
 FOUND = set()
@@ -411,6 +413,260 @@ def jpeg_extras(path, data):
         hidden_bytes(path, bits_to_bytes([b & 1 for b in tables]), "lowest bits of the quantisation tables")
 
 
+# ---- raw machine code ----------------------------------------------------------------------
+# Code that no operating system loads (a boot sector, or bytes printed as numbers) can still be
+# run safely in a CPU emulator: it has no files, no network and no system calls to reach.
+CODE_AT, STACK_AT, BOOT_AT, DONE_AT = 0x400000, 0x7f0000, 0x7c00, 0x500000
+BUDGET = 5_000_000
+
+
+def as_code(text):
+    """The bytes a list of numbers spells, if they start like a compiled function."""
+    nums = re.findall(r"(?<![\w.])(?:0x[0-9a-fA-F]{1,2}|\d{1,3})(?![\w.])|\\x[0-9a-fA-F]{2}", text)
+    try:
+        values = [int(n[2:], 16) if n[:2] in ("0x", "\\x") else int(n) for n in nums]
+    except ValueError:
+        return None
+    if len(values) < 8 or any(v > 255 for v in values):
+        return None
+    code = bytes(values)
+    for start, bits in ((b"\x55\x48\x89\xe5", 64), (b"\xf3\x0f\x1e\xfa", 64), (b"\x55\x89\xe5", 32)):
+        if code.startswith(start):
+            return code, bits
+    return None
+
+
+def show_memory(chunks, why):
+    # Text pushed onto a stack often comes out back to front, so try the whole of it both ways.
+    whole = b"".join(run for data in chunks for run in re.findall(rb"[ -~]{3,}", data))
+    check(whole, why)
+    check(whole[::-1], why + ", read backwards")
+    for data in chunks:
+        check(data, why)
+        for run in re.findall(rb"[ -~]{6,}", data):
+            print(f"GATE-NOTE: {why}: {run[:200].decode('latin1')!r}")
+
+
+def run_function(code, bits):
+    import unicorn as u
+    from unicorn import x86_const as x
+    mu = u.Uc(u.UC_ARCH_X86, u.UC_MODE_64 if bits == 64 else u.UC_MODE_32)
+    mu.mem_map(CODE_AT, 0x40000)
+    mu.mem_map(DONE_AT, 0x1000)
+    mu.mem_map(STACK_AT - 0x40000, 0x80000)
+    mu.mem_write(CODE_AT, code)
+    size = bits // 8
+    mu.reg_write(x.UC_X86_REG_RSP if bits == 64 else x.UC_X86_REG_ESP, STACK_AT)
+    mu.mem_write(STACK_AT, DONE_AT.to_bytes(size, "little"))
+    written = {}
+
+    def wrote(_mu, _access, address, n, value, _data):
+        for i in range(n):
+            written[address + i] = (value >> (8 * i)) & 0xff
+
+    mu.hook_add(u.UC_HOOK_MEM_WRITE, wrote)
+    try:
+        mu.emu_start(CODE_AT, DONE_AT, timeout=20_000_000, count=BUDGET)
+    except u.UcError as e:
+        print(f"GATE-NOTE: the emulated code stopped early: {e}")
+    value = mu.reg_read(x.UC_X86_REG_RAX if bits == 64 else x.UC_X86_REG_EAX)
+    print(f"GATE-NOTE: the code is a {bits}-bit function; run in an emulator it returns {value} ({value:#x})")
+    # What it built in memory, in address order, with a break wherever nothing was written.
+    runs, last = [bytearray()], None
+    for address in sorted(written):
+        if last is not None and address != last + 1:
+            runs.append(bytearray())
+        runs[-1].append(written[address])
+        last = address
+    answer = value.to_bytes(size, "little").rstrip(b"\x00")
+    show_memory([bytes(r) for r in runs] + [answer], "text built by the emulated code")
+
+
+def run_boot(data, load=BOOT_AT):
+    """A boot sector, a disk image that starts with one, or a later stage of one: run it and
+    collect what it prints."""
+    import unicorn as u
+    from unicorn import x86_const as x
+    mu = u.Uc(u.UC_ARCH_X86, u.UC_MODE_16)
+    mu.mem_map(0, 0x200000)
+    mu.mem_write(load, data[:512])
+    printed = bytearray()
+    halts = [0]
+
+    def interrupt(mu, number, _data):
+        ax = mu.reg_read(x.UC_X86_REG_AX)
+        ah, al = ax >> 8, ax & 0xff
+        if number == 0x10 and ah == 0x0e:
+            printed.append(al)
+        elif number == 0x10 and ah in (0x09, 0x0a):
+            printed.extend([al] * max(1, min(mu.reg_read(x.UC_X86_REG_CX), 80)))
+        elif number == 0x10 and ah == 0x13:
+            at = mu.reg_read(x.UC_X86_REG_ES) * 16 + mu.reg_read(x.UC_X86_REG_BP)
+            printed.extend(mu.mem_read(at, min(mu.reg_read(x.UC_X86_REG_CX), 2000)))
+        elif number == 0x13 and ah == 0x02:
+            # Read sectors from the image into memory, as the BIOS would.
+            count, cx = al, mu.reg_read(x.UC_X86_REG_CX)
+            head = mu.reg_read(x.UC_X86_REG_DX) >> 8
+            sector = ((cx >> 8) * 2 + head) * 18 + (cx & 0x3f) - 1
+            at = mu.reg_read(x.UC_X86_REG_ES) * 16 + mu.reg_read(x.UC_X86_REG_BX)
+            mu.mem_write(at, data[sector * 512:(sector + count) * 512])
+            mu.reg_write(x.UC_X86_REG_AX, al)
+            mu.reg_write(x.UC_X86_REG_EFLAGS, mu.reg_read(x.UC_X86_REG_EFLAGS) & ~1)
+        elif number == 0x16:
+            mu.reg_write(x.UC_X86_REG_AX, 0x1c0d)
+
+    mu.hook_add(u.UC_HOOK_INTR, interrupt)
+    at, steps = load, 0
+    # A halt waits for an interrupt that never comes here, so carry on past it.
+    while halts[0] < 64 and steps < 8:
+        try:
+            mu.emu_start(at, 0x1fffff, timeout=5_000_000, count=BUDGET)
+        except u.UcError as e:
+            print(f"GATE-NOTE: the emulated boot sector stopped: {e}")
+            break
+        at = mu.reg_read(x.UC_X86_REG_CS) * 16 + mu.reg_read(x.UC_X86_REG_IP)
+        if mu.mem_read(at - 1, 1) == b"\xf4":
+            halts[0] += 1
+        else:
+            steps += 1
+    screen = bytes(mu.mem_read(0xb8000, 4000))[::2]
+    if printed:
+        check(bytes(printed), "printed by the boot sector run in an emulator")
+        print(f"GATE-NOTE: the boot sector prints: {bytes(printed)[:400].decode('latin1')!r}")
+    show_memory([screen.strip(b"\x00 ")], "left on the screen by the boot sector")
+
+
+def small_raw_code(path, data):
+    """A few kilobytes with no file header: a `.bin`, or bytes that call the BIOS screen service."""
+    known = (b"\x7fELF", b"MZ", b"PK\x03\x04", b"\x89PNG", b"\xff\xd8", b"GIF8", b"%PDF")
+    named = path.lower().endswith(".bin") or b"\xcd\x10" in data
+    return 16 <= len(data) <= 4096 and named and not data.startswith(known)
+
+
+def emulate(path, data):
+    try:
+        if 512 <= len(data) <= 4 << 20 and data[510:512] == b"\x55\xaa" and data[:4] != b"\x7fELF":
+            run_boot(data)
+            return
+        # A later boot stage has no signature; it is loaded after the first sector, and prints
+        # through the BIOS. Where it expects to be is not written anywhere, so try the usual two.
+        if small_raw_code(path, data):
+            for load in (0x8000, 0x7e00):
+                run_boot(data, load)
+                if FOUND:
+                    break
+            return
+        if len(data) < 200_000 and b"\x00" not in data:
+            found = as_code(data.decode("latin-1"))
+            if found:
+                run_function(*found)
+    except ImportError:
+        print("GATE-NOTE: this looks like machine code; install the unicorn package to run it")
+
+
+# ---- encoded text in a picture -------------------------------------------------------------
+def read_picture(path, extra):
+    try:
+        done = subprocess.run(["tesseract", path, "-", "--psm", "6"] + extra, capture_output=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+    return [line.replace(" ", "") for line in done.stdout.decode("utf-8", "replace").split("\n")]
+
+
+def picture_encodings(path):
+    """Text reading makes single mistakes that ruin an encoding. Read the picture several ways
+    and keep the combinations of lines that decode to clean text."""
+    try:
+        from PIL import Image, ImageFilter, ImageOps
+        image = Image.open(path).convert("L")
+    except Exception:
+        return
+    alphabet = re.compile(r"^[A-Za-z0-9+/]{8,}={0,2}$")
+    if image.width * image.height > 4_000_000 or not any(alphabet.match(t) for t in read_picture(path, [])):
+        return
+    only = ["-c", "tessedit_char_whitelist=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=",
+            "-c", "load_system_dawg=0", "-c", "load_freq_dawg=0"]
+    readings = []  # for each attempt, the encoded-looking lines it saw, in order
+    for scale, smooth in itertools.product((1, 2, 3, 4), (Image.LANCZOS, Image.NEAREST)):
+        for blur in (0, 1):
+            for border in (0, 20):
+                v = image.resize((image.width * scale, image.height * scale), smooth)
+                if blur:
+                    v = v.filter(ImageFilter.GaussianBlur(scale * 0.6))
+                if border:
+                    v = ImageOps.expand(v, border, fill=v.getpixel((0, 0)))
+                v.save("ctfa-ocr.png")
+                lines = [t for t in read_picture("ctfa-ocr.png", only) if alphabet.match(t)]
+                if lines:
+                    readings.append(lines)
+    if os.path.exists("ctfa-ocr.png"):
+        os.remove("ctfa-ocr.png")
+    if not readings:
+        return
+    height = max(set(map(len, readings)), key=[len(r) for r in readings].count)
+    columns = [[r[i] for r in readings if len(r) == height] for i in range(height)]
+    choices = [spellings(c) for c in columns]
+    # A heading or caption can look like part of the code, so try each run of neighbouring lines.
+    best, tries = None, 0
+    for first in range(height):
+        for last in range(first + 1, height + 1):
+            for combination in itertools.product(*choices[first:last]):
+                tries += 1
+                if tries > 200000:
+                    break
+                joined = "".join(text for text, _ in combination).rstrip("=")
+                try:
+                    out = base64.b64decode(joined + "=" * (-len(joined) % 4), validate=True)
+                except (binascii.Error, ValueError):
+                    continue
+                if all(32 <= b < 127 for b in out) and FLAG.search(out):
+                    # More of the picture first, then the spelling most readings support.
+                    score = (last - first, sum(s for _, s in combination) / len(combination))
+                    if best is None or score > best[0]:
+                        best = (score, out, first, [text for text, _ in combination])
+    if not best:
+        return
+    _, out, first, texts = best
+    # Sure only if nearly every reading saw each chosen character. A flag with one wrong letter
+    # is worse than none, so anything less is shown for the person to compare with the picture.
+    sure = all(
+        sum(t[i] == c for t in same) >= 0.8 * len(same)
+        for column, text in zip(columns[first:], texts)
+        for same in [[t for t in column if len(t) == len(text)]]
+        for i, c in enumerate(text)
+    )
+    if sure:
+        check(out, "Base64 written in the picture, read several ways")
+    else:
+        print("GATE-NOTE: the picture holds Base64 text. Some letters are unclear, so check this against "
+              f"the picture: {out.decode('latin1')!r}")
+
+
+def spellings(lines):
+    """The likely spellings of one line, each with how well the readings agree on it: what was
+    read, and mixtures of the two commonest characters at each place where readings differ."""
+    length = max(set(map(len, lines)), key=[len(t) for t in lines].count)
+    same = [t for t in lines if len(t) == length]
+    votes = [collections.Counter(t[i] for t in same) for i in range(length)]
+
+    def support(text):
+        return sum(votes[i][c] for i, c in enumerate(text)) / (len(same) * len(text))
+
+    places = [[c for c, _ in v.most_common(2)] for v in votes]
+    doubtful = [i for i, v in enumerate(places) if len(v) > 1]
+    # The most doubtful places first, and no more of them than can all be tried.
+    doubtful = sorted(doubtful, key=lambda i: -votes[i][places[i][1]])[:6]
+    base = [v[0] for v in places]
+    found = set(lines)
+    for picks in itertools.product((0, 1), repeat=len(doubtful)):
+        text = list(base)
+        for i, pick in zip(doubtful, picks):
+            text[i] = places[i][pick]
+        found.add("".join(text))
+    ranked = sorted(found, key=lambda t: (len(t) == length, support(t) if len(t) == length else 0), reverse=True)
+    return [(t, support(t) if len(t) == length else 0.0) for t in ranked[:40]]
+
+
 def main():
     path = sys.argv[1]
     with open(path, "rb") as f:
@@ -425,12 +681,19 @@ def main():
         wav_lsb(path, data)
     elif head == b"\x89PNG":
         png_palette(path, data)
+        picture_encodings(path)
     elif head[:2] == b"\xff\xd8":
         jpeg_extras(path, data)
+    elif head != b"\x7fELF" and (
+        (len(data) >= 512 and data[510:512] == b"\x55\xaa") or small_raw_code(path, data)
+    ):
+        emulate(path, data)
+        xor_header(path, data)
     elif b"\x00" not in data[:4096] and len(data) < 500_000:
         text = data.decode("utf-8", "replace")
         if "�" not in text[:2000]:
             if os.path.basename(path) != "description.txt":
+                emulate(path, data)
                 decoders(text)
                 substitution(text)
         else:

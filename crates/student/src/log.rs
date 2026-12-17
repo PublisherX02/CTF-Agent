@@ -81,7 +81,7 @@ pub fn line(text: &str) {
         if kept.len() > 100 {
             kept.pop_front();
         }
-    } else if s.echo {
+    } else if s.echo && !crate::stage::send(crate::stage::Event::Log(format!("{stamp} {clean}"))) {
         eprintln!("{} {clean}", ui::dim(&stamp));
     }
 }

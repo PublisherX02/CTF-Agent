@@ -45,7 +45,8 @@ const PAGES: &[(&str, &[&str])] = &[
     (
         "QUEST 3: LEVEL UP",
         &[
-            "Choose 7 for 50 practice problems. Easy ones walk you through every step,",
+            "Choose 7 for 60 practice problems. New? Start with Get started: it says what",
+            "to type, what to look for and why. Easy ones walk you through every step,",
             "medium ones give hints when you ask, hard ones are yours alone.",
             "Choose 8 to see which outside tools are installed. A missing tool is skipped.",
             "",

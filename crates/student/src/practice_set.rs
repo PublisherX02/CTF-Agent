@@ -6,9 +6,43 @@ use crate::synth;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Level {
+    /// Every step is told: what to type, what to look for, and why.
+    GetStarted,
     Easy,
     Medium,
     Hard,
+}
+
+pub struct Step {
+    pub command: String,
+    pub why: &'static str,
+    /// What the student should notice in the output.
+    pub observe: String,
+}
+
+/// What a command's output is worth looking at for, when a problem says nothing more exact.
+fn usual(command: &str) -> String {
+    let words: Vec<&str> = command.split_whitespace().collect();
+    let saved = command.contains(" > ");
+    let text = match words.first().copied().unwrap_or_default() {
+        _ if saved => "a line saying how many bytes were saved; the next step reads that file",
+        "ls" => "the names and sizes of your files",
+        "identify" => "what kind of file it really is, whatever its name says",
+        "cat" => "the file's contents: ordinary words, or something that needs decoding",
+        "strings" | "strings16" => "a readable line, especially one that starts with learn{",
+        "hex" => "bytes on the left, the same bytes as letters on the right",
+        "from" | "decode" | "reverse" | "numbers" => "text that reads normally again",
+        "caesar" => "the one line out of 25 that reads as English",
+        "xor" => "a result shaped like learn{...}",
+        "vigenere" | "rail" => "the message turned back into English",
+        "unzip" => "the names of the files that came out",
+        "png" => "the real size of the picture and any problem found",
+        "lsb" => "a hidden message built from the pixels",
+        "media" => "tags and boxes that a player would not show you",
+        "tones" => "the keys or letters heard in the sound",
+        _ => "what changed",
+    };
+    text.to_string()
 }
 
 pub struct Problem {
@@ -19,8 +53,8 @@ pub struct Problem {
     pub files: Vec<(&'static str, Vec<u8>)>,
     /// The way of thinking about it, shown as the first hint.
     pub nudge: &'static str,
-    /// The solution: each command and why.
-    pub steps: Vec<(String, &'static str)>,
+    /// The solution.
+    pub steps: Vec<Step>,
     pub flag: String,
     /// What the solution prints. Usually the flag itself; sometimes the part the student
     /// puts into the flag.
@@ -244,7 +278,14 @@ fn p(
         goal,
         files,
         nudge,
-        steps: steps.iter().map(|(c, w)| (c.to_string(), *w)).collect(),
+        steps: steps
+            .iter()
+            .map(|(command, why)| Step {
+                command: command.to_string(),
+                why,
+                observe: usual(command),
+            })
+            .collect(),
         flag: flag.to_string(),
         seen: flag.to_string(),
     }
@@ -408,11 +449,18 @@ fn hard() -> Vec<Problem> {
     let mut video = p(H, HIDDEN, "Box within a box", "The video says nothing.",
         vec![("scene.mp4", synth::mp4("scene one", &boxed))], "Three steps.",
         &[("media scene.mp4", "Find the skipped box.")], "learn{box_hex_rot}");
-    video.steps.extend([
-        (format!("echo {boxed} > a.txt"), "Copy the digits into a file."),
-        ("from hex a.txt > b.txt".to_string(), "Hex."),
-        ("from rot13 b.txt".to_string(), "ROT13."),
-    ]);
+    video.steps.extend(
+        [
+            (format!("echo {boxed} > a.txt"), "Copy the digits into a file."),
+            ("from hex a.txt > b.txt".to_string(), "Hex."),
+            ("from rot13 b.txt".to_string(), "ROT13."),
+        ]
+        .map(|(command, why)| Step {
+            observe: usual(&command),
+            command,
+            why,
+        }),
+    );
     vec![
         p(H, HIDDEN, "Pixels, then letters", "Nothing to see here.",
           vec![("still.png", synth::lsb_png(40, 40, &b64(b"learn{two_places_to_look}")))], "Hidden, then encoded.",
@@ -445,9 +493,97 @@ fn hard() -> Vec<Problem> {
     ]
 }
 
+/// A problem where each step also says what to look for.
+fn told(
+    field: &'static str,
+    title: &'static str,
+    goal: &'static str,
+    files: Vec<(&'static str, Vec<u8>)>,
+    steps: &[(&str, &'static str, &str)],
+    flag: &str,
+) -> Problem {
+    Problem {
+        level: Level::GetStarted,
+        field,
+        title,
+        goal,
+        files,
+        nudge: "Follow the step on screen: type it exactly, then read what comes back.",
+        steps: steps
+            .iter()
+            .map(|(command, why, observe)| Step {
+                command: command.to_string(),
+                why,
+                observe: observe.to_string(),
+            })
+            .collect(),
+        flag: flag.to_string(),
+        seen: flag.to_string(),
+    }
+}
+
+#[rustfmt::skip]
+fn get_started() -> Vec<Problem> {
+    vec![
+        told(FORENSICS, "Your first file", "Learn to see what you were given and read it.",
+            vec![("welcome.txt", b"Welcome, player!\nA flag is the secret text you hand in to score.\nHere is yours: learn{my_first_flag}\n".to_vec())],
+            &[("ls", "Before anything else, see which files you have.", "one file, welcome.txt, and how many bytes it holds"),
+              ("cat welcome.txt", "cat prints a text file on the screen.", "the last line: the flag, shaped like learn{...}")],
+            "learn{my_first_flag}"),
+        told(FORENSICS, "Words inside noise", "Most files are not plain text. Find the words anyway.",
+            vec![("thing.bin", blob(b"", b"learn{words_survive}"))],
+            &[("identify thing.bin", "Ask what the file is, so you know which tools make sense.", "it says this is binary data, not text"),
+              ("strings thing.bin", "strings keeps only the runs of readable characters.", "one line starts with learn{ among the rest")],
+            "learn{words_survive}"),
+        told(CRYPTO, "Your first decoding", "A message was written in Base64.",
+            vec![("secret.txt", b64(b"learn{decoding_is_easy}"))],
+            &[("cat secret.txt", "Look at the text before doing anything to it.", "only letters and digits, maybe = at the end: the look of Base64"),
+              ("from base64 secret.txt", "Base64 is not a lock: anyone can turn it back.", "normal text appears, and it is the flag")],
+            "learn{decoding_is_easy}"),
+        told(CRYPTO, "Pairs of characters", "Every byte can be written as two characters.",
+            vec![("digits.txt", hex(b"learn{two_digits_one_byte}"))],
+            &[("cat digits.txt", "Look at which characters are used.", "only 0-9 and a-f: that is hexadecimal"),
+              ("from hex digits.txt", "Each pair of hex digits is one letter.", "the pairs become letters")],
+            "learn{two_digits_one_byte}"),
+        told(CRYPTO, "Turn the wheel", "Each letter was moved along the alphabet.",
+            vec![("wheel.txt", rot13("learn{turn_it_back}"))],
+            &[("cat wheel.txt", "The shape word{...} is still there, only the letters changed.", "curly brackets in the right places with strange letters around them"),
+              ("from rot13 wheel.txt", "ROT13 moves every letter by 13, so doing it again undoes it.", "the word learn is back")],
+            "learn{turn_it_back}"),
+        told(FORENSICS, "A box of files", "One file can hold others.",
+            vec![("parcel.zip", zip("gift.txt", b"You unwrapped it: learn{inside_the_box}\n"))],
+            &[("identify parcel.zip", "Confirm it is an archive before opening it.", "it says ZIP archive"),
+              ("unzip parcel.zip", "Take out what is inside.", "a new file name: gift.txt"),
+              ("cat gift.txt", "Read what came out.", "the flag at the end of the line")],
+            "learn{inside_the_box}"),
+        told(HIDDEN, "What the player hides", "A song carries more than sound.",
+            vec![("demo.mp3", synth::mp3(&[("TIT2", "Demo"), ("COMM", "learn{read_the_tags}")], b""))],
+            &[("media demo.mp3", "Music files have tags: title, artist, comments. Players show only some.", "the comment tag (COMM) holds the flag")],
+            "learn{read_the_tags}"),
+        told(HIDDEN, "After the picture ends", "Something was stuck to the end of a picture.",
+            vec![("holiday.png", png_with(b"\nnote: learn{past_the_end}\n"))],
+            &[("identify holiday.png", "Check the file is what it claims, and whether anything follows it.", "a PNG picture, with a note about extra data"),
+              ("strings holiday.png", "The extra part is ordinary text.", "a line near the bottom starting with note:")],
+            "learn{past_the_end}"),
+        told(REVERSE, "Read the program", "A program checks a password. The password is inside it.",
+            vec![("door.bin", program(b"Enter password:\0learn{the_door_key}\0Welcome"))],
+            &[("identify door.bin", "Learn what you are dealing with before reading it.", "an ELF file: a Linux program"),
+              ("strings door.bin", "Programs keep the text they print and compare inside themselves.", "the line right after 'Enter password:'")],
+            "learn{the_door_key}"),
+        told(REVERSE, "Numbers are letters", "The source code stores the password as numbers.",
+            vec![("lock.c", source("The stored bytes are compared with your input.", b"learn{numbers_spell_it}", "return memcmp(input, secret, sizeof secret) == 0;"))],
+            &[("cat lock.c", "Read the code and find what your input is compared with.", "a list of numbers called secret; 108 is the letter l"),
+              ("numbers lock.c", "Turn that list back into characters.", "the numbers spell the flag")],
+            "learn{numbers_spell_it}"),
+    ]
+}
+
+/// Every problem. The number of a problem is its place here, and ticks are saved by number, so
+/// new ones go at the end.
 pub fn all() -> Vec<Problem> {
     let mut v = easy();
     v.extend(medium());
     v.extend(hard());
+    v.extend(get_started());
     v
 }

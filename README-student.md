@@ -27,7 +27,7 @@ missing is reported with the command to install it. Inside a virtual machine is 
 | Solve a challenge automatically | Tries the methods that fit the file, follows the files they produce, and writes up how a flag was found |
 | Look at a file | Automatic first checks: file type, readable text, data after the end of a picture, embedded files, encoded strings, links |
 | Toolbox | Crypto, reverse engineering, forensics and hidden data, organised by job, with the questions asked for you |
-| Practice | 50 made-up challenges (20 easy, 20 medium, 10 hard) in a terminal inside the program |
+| Practice | 60 made-up challenges (10 to get started, 20 easy, 20 medium, 10 hard) in a terminal inside the program |
 | Check what is installed | Which outside tools and Python modules are present |
 | How to play | A short tutorial, including what the program does not do |
 

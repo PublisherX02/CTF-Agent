@@ -53,7 +53,7 @@ The release also has the Python wheel on its own, for `pip install` without any 
 | Solve a challenge automatically | Tries the methods that fit the file and shows why each one runs |
 | Look at a file | First checks: type, readable text, hidden extras, encoded strings |
 | Toolbox | Crypto, reverse engineering, forensics and hidden data, organised by job. Pick a tool, fill in the target and options, and it builds and runs the command |
-| Practice | 50 original challenges: 20 easy, 20 medium, 10 hard |
+| Practice | 60 original challenges: 10 to get started, 20 easy, 20 medium, 10 hard |
 | How to play | A short tutorial, including what the app does not do |
 
 It also has a PNG checker and repairer, a phone-tone and Morse reader, and an MP3/MP4 metadata
@@ -63,7 +63,7 @@ explorer. `ctfa watch` shows the live log in a second window.
 
 ### Practice
 
-You work in a terminal inside the app. On **easy**, a companion shows each command and explains it.
+You work in a terminal inside the app. **Get started** says what to type, what to look for and why. On **easy**, a companion shows each command and explains it.
 On **medium**, it gives hints when you ask. On **hard**, you are on your own.
 
 ![Easy practice](docs/img/practice-easy.png)

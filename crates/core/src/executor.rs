@@ -102,6 +102,17 @@ fn descendants(root: libc::pid_t) -> Vec<libc::pid_t> {
     found.split_off(1)
 }
 
+/// Kill every process this one has started, for a program that is closing in a hurry.
+pub fn end_children() {
+    #[cfg(unix)]
+    for pid in descendants(std::process::id() as libc::pid_t) {
+        // SAFETY: kill only sends a signal, to our own processes.
+        unsafe {
+            libc::kill(pid, libc::SIGKILL);
+        }
+    }
+}
+
 /// Called with each complete line a command prints, while it is still running.
 pub type Watch = std::sync::Arc<dyn Fn(&str) + Send + Sync>;
 

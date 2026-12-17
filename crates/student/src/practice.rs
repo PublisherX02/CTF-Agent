@@ -1,12 +1,13 @@
-//! Practice: 50 made-up problems solved in a terminal inside the program.
+//! Practice: made-up problems solved in a terminal inside the program.
 //!
-//! Easy: the robot shows each command and explains it. Medium: hints, and the next command if
+//! Get started: every step is told, with what to look for. Easy: the robot shows each command and explains it. Medium: hints, and the next command if
 //! asked. Hard: no help.
 
 use crate::menu::{ask, pick, tool_flow};
 use crate::practice_set::{Level, Problem, all};
 use crate::practice_shell::{COMMANDS, run};
 use crate::session::Session;
+use crate::stage;
 use crate::ui;
 use anyhow::Result;
 use std::collections::BTreeSet;
@@ -14,6 +15,10 @@ use std::io::{BufRead, Write};
 use std::path::Path;
 
 const LEVELS: &[(Level, &str)] = &[
+    (
+        Level::GetStarted,
+        "Get started: told what to type, what to look for, and why",
+    ),
     (
         Level::Easy,
         "Easy: a companion shows and explains every step",
@@ -38,20 +43,37 @@ fn mark_solved(root: &Path, number: usize) {
     let _ = std::fs::write(root.join("solved.txt"), text);
 }
 
+/// The coach speaks: in a speech bubble when the window is open, as a line otherwise.
 fn say(out: &mut dyn Write, text: &str) -> std::io::Result<()> {
-    writeln!(out, "{} {}", ui::magic("Bit:"), text)
+    if stage::say(text) {
+        return Ok(());
+    }
+    writeln!(out, "{} {}", ui::magic("Sage:"), text)
 }
 
-/// The companion's next instruction on an Easy problem.
+/// Whether this level walks the student through every step.
+fn guided(level: Level) -> bool {
+    matches!(level, Level::GetStarted | Level::Easy)
+}
+
+/// The companion's next instruction on a guided problem.
 fn guide_step(out: &mut dyn Write, p: &Problem, at: usize) -> std::io::Result<()> {
     match p.steps.get(at) {
-        Some((command, why)) => {
-            say(out, &format!("Step {} of {}. {why}", at + 1, p.steps.len()))?;
-            writeln!(out, "     Type:  {}", ui::accent(command))
+        Some(s) => {
+            let text = format!(
+                "Step {} of {}.\nType:  {}\nWhy:  {}\nLook for:  {}",
+                at + 1,
+                p.steps.len(),
+                s.command,
+                s.why,
+                s.observe
+            );
+            say(out, &text)
         }
         None => say(
             out,
-            "You have seen the flag. Give it to me:  submit learn{...}",
+            "You have seen the flag. Now hand it in: type  submit  then a space, then the flag \
+             exactly as it appeared, from learn{ to }.",
         ),
     }
 }
@@ -94,9 +116,14 @@ fn play(
         out,
         "Practice terminal. Type:  commands  submit FLAG  toolbox  back{extra}"
     )?;
+    stage::send(stage::Event::Buttons(match p.level {
+        Level::GetStarted | Level::Easy => vec!["hint", "ls", "commands", "back"],
+        Level::Medium => vec!["hint", "help", "ls", "commands", "back"],
+        Level::Hard => vec!["ls", "commands", "back"],
+    }));
     let mut step = 0;
     let mut hints = 0;
-    if p.level == Level::Easy {
+    if guided(p.level) {
         guide_step(out, p, step)?;
     }
     loop {
@@ -107,7 +134,10 @@ fn play(
         let (verb, rest) = line.split_once(' ').unwrap_or((line, ""));
         match verb {
             "" => {}
-            "back" | "exit" | "quit" => return Ok(true),
+            "back" | "exit" | "quit" => {
+                stage::send(stage::Event::Buttons(Vec::new()));
+                return Ok(true);
+            }
             "commands" => writeln!(out, "{COMMANDS}")?,
             "toolbox" | "tool" => tool_flow(session, input, out)?,
             "submit" => {
@@ -115,11 +145,20 @@ fn play(
                     mark_solved(&root, number);
                     writeln!(out, "{}", ui::accent("CORRECT. Problem solved."))?;
                     say(out, "What you used:")?;
-                    for (command, why) in &p.steps {
-                        writeln!(out, "     {}  {}", ui::title(command), ui::dim(why))?;
+                    for s in &p.steps {
+                        writeln!(out, "     {}  {}", ui::title(&s.command), ui::dim(s.why))?;
                     }
+                    stage::send(stage::Event::Buttons(Vec::new()));
+                    say(
+                        out,
+                        "Correct! Well done. Pick the next one when you are ready.",
+                    )?;
                     return Ok(true);
                 }
+                say(
+                    out,
+                    "Not quite. Copy the flag exactly, from learn{ to the closing }.",
+                )?;
                 writeln!(
                     out,
                     "{}",
@@ -135,8 +174,11 @@ fn play(
             "hint" if p.level == Level::Medium => {
                 // The idea first, then the reason behind each step, never the command.
                 let idea = match hints {
-                    0 => Some(p.nudge),
-                    n => p.steps.get(n - 1).map(|s| s.1),
+                    0 => Some(p.nudge.to_string()),
+                    n => p
+                        .steps
+                        .get(n - 1)
+                        .map(|s| format!("{}\nYou are looking for: {}.", s.why, s.observe)),
                 };
                 match idea {
                     Some(text) => {
@@ -147,10 +189,10 @@ fn play(
                 }
             }
             "help" if p.level == Level::Medium => match p.steps.get(step) {
-                Some((command, why)) => {
-                    say(out, why)?;
-                    writeln!(out, "     Try:  {}", ui::accent(command))?;
-                }
+                Some(s) => say(
+                    out,
+                    &format!("{}\nTry:  {}\nLook for:  {}", s.why, s.command, s.observe),
+                )?,
                 None => say(out, "You have run every step. Look for the flag above.")?,
             },
             "hint" | "help" => guide_step(out, p, step)?,
@@ -161,12 +203,25 @@ fn play(
                 } else {
                     writeln!(out, "{}", ui::warn(&result.text))?;
                 }
-                let expected = p.steps.get(step).map(|s| s.0.as_str());
-                if result.ok && expected.is_some_and(|c| same_command(c, line)) {
+                let done = p.steps.get(step);
+                if result.ok && done.is_some_and(|s| same_command(&s.command, line)) {
                     step += 1;
-                    if p.level == Level::Easy {
+                    if guided(p.level) {
+                        if let Some(s) = done {
+                            writeln!(out, "{}", ui::dim(&format!("Notice: {}.", s.observe)))?;
+                        }
                         guide_step(out, p, step)?;
                     }
+                } else if p.level == Level::GetStarted
+                    && let Some(s) = done
+                {
+                    say(
+                        out,
+                        &format!(
+                            "That was not the step we are on. No harm done. Type exactly:  {}",
+                            s.command
+                        ),
+                    )?;
                 }
             }
         }
@@ -232,9 +287,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn there_are_20_easy_20_medium_and_10_hard_of_several_kinds() {
+    fn each_level_has_its_problems_of_several_kinds() {
         let problems = all();
-        for (level, want) in [(Level::Easy, 20), (Level::Medium, 20), (Level::Hard, 10)] {
+        for (level, want) in [
+            (Level::GetStarted, 10),
+            (Level::Easy, 20),
+            (Level::Medium, 20),
+            (Level::Hard, 10),
+        ] {
             let these: Vec<&Problem> = problems.iter().filter(|p| p.level == level).collect();
             assert_eq!(these.len(), want, "{level:?}");
             let kinds: BTreeSet<&str> = these.iter().map(|p| p.field).collect();
@@ -253,8 +313,8 @@ mod tests {
                 std::fs::write(d.path().join(name), bytes).unwrap();
             }
             let mut printed = String::new();
-            for (command, _) in &p.steps {
-                let r = run(d.path(), command);
+            for step in &p.steps {
+                let r = run(d.path(), &step.command);
                 printed += &r.text;
                 printed.push('\n');
             }
@@ -279,7 +339,7 @@ mod tests {
     #[test]
     fn easy_guides_medium_helps_on_request_and_hard_does_not() {
         let easy = session_run(
-            "1\n1\nidentify noise.bin\nstrings noise.bin\nsubmit learn{strings_find_text}\n0\n0\n",
+            "2\n1\nidentify noise.bin\nstrings noise.bin\nsubmit learn{strings_find_text}\n0\n0\n",
         );
         assert!(
             easy.contains("Step 1 of 2") && easy.contains("Step 2 of 2"),
@@ -289,15 +349,31 @@ mod tests {
             easy.contains("CORRECT") && easy.contains("[done]"),
             "{easy}"
         );
-        let medium = session_run("2\n1\nhint\nhelp\nsubmit no\nback\n0\n0\n");
+        let medium = session_run("3\n1\nhint\nhelp\nsubmit no\nback\n0\n0\n");
         assert!(
             medium.contains("Hint 1:") && medium.contains("Try:  caesar"),
             "{medium}"
         );
         assert!(medium.contains("Not that"));
-        let hard = session_run("3\n1\nhint\nhelp\nback\n0\n0\n");
+        let hard = session_run("4\n1\nhint\nhelp\nback\n0\n0\n");
         assert_eq!(hard.matches("No help at this level").count(), 2, "{hard}");
         assert!(!hard.contains("Try:"));
+    }
+
+    #[test]
+    fn get_started_says_what_to_type_why_and_what_to_look_for() {
+        let shown = session_run("1\n1\ncat welcome.txt\nls\nback\n0\n0\n");
+        for want in [
+            "Step 1 of 2",
+            "Type:  ls",
+            "Why:",
+            "Look for:",
+            "not the step we are on",
+            "Notice:",
+            "Step 2 of 2",
+        ] {
+            assert!(shown.contains(want), "{want} missing from {shown}");
+        }
     }
 
     #[test]

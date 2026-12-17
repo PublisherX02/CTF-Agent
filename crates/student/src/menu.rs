@@ -4,6 +4,7 @@
 use crate::builder::{Answers, validate_answer};
 use crate::catalogue::{ParamKind, ToolEntry};
 use crate::session::Session;
+use crate::stage;
 use crate::{agreement, decode, guide, organise, screen, triage, ui};
 use anyhow::Result;
 use std::io::{BufRead, Write};
@@ -23,6 +24,14 @@ pub(crate) fn ask(
     Ok(Some(line.trim_end_matches(['\r', '\n']).to_string()))
 }
 
+fn item(key: String, label: &str, group: Option<&str>) -> stage::Item {
+    stage::Item {
+        key,
+        label: label.to_string(),
+        group: group.map(str::to_string),
+    }
+}
+
 pub(crate) fn pick(
     input: &mut dyn BufRead,
     out: &mut dyn Write,
@@ -30,14 +39,26 @@ pub(crate) fn pick(
     items: &[String],
     back: &str,
 ) -> Result<Option<usize>> {
+    let prompt = ui::accent(ui::PROMPT);
     loop {
-        writeln!(out, "\n{}", ui::header(title))?;
-        for (i, it) in items.iter().enumerate() {
-            entry_line(out, i + 1, it)?;
+        let shown = stage::send(stage::Event::Menu(
+            title.to_string(),
+            items
+                .iter()
+                .enumerate()
+                .map(|(i, label)| item((i + 1).to_string(), label, None))
+                .chain([item("0".to_string(), back, None)])
+                .collect(),
+        ));
+        if !shown {
+            writeln!(out, "\n{}", ui::header(title))?;
+            for (i, it) in items.iter().enumerate() {
+                entry_line(out, i + 1, it)?;
+            }
+            writeln!(out, "{} {} {}", ui::side(), ui::dim("[0]"), back)?;
+            writeln!(out, "{}", ui::footer())?;
         }
-        writeln!(out, "{} {} {}", ui::side(), ui::dim("[0]"), back)?;
-        writeln!(out, "{}", ui::footer())?;
-        let Some(a) = ask(input, out, &ui::accent(ui::PROMPT))? else {
+        let Some(a) = ask(input, out, if shown { "" } else { &prompt })? else {
             return Ok(None);
         };
         match a.trim().parse::<usize>() {
@@ -58,7 +79,17 @@ pub fn main_menu(
     writeln!(out, "Work folder: {}", session.root.display())?;
     writeln!(out, "New here? Choose 9 to learn how to play.")?;
     loop {
-        match pick_main(input, out)? {
+        stage::scene(stage::Scene::Home);
+        let choice = pick_main(input, out)?;
+        stage::scene(match choice {
+            Some(2) => stage::Scene::Crypto,
+            Some(3) => stage::Scene::Reverse,
+            Some(1 | 4) => stage::Scene::Forensics,
+            Some(5) => stage::Scene::Hidden,
+            Some(6) => stage::Scene::Practice,
+            _ => stage::Scene::Home,
+        });
+        match choice {
             None => return Ok(()),
             Some(0) => solve_flow(session, input, out)?,
             Some(1) => triage_flow(session, input, out)?,
@@ -95,7 +126,7 @@ const MAIN: &[(&str, &[&str])] = &[
     (
         "ACADEMY",
         &[
-            "Practice: 50 problems, easy to hard",
+            "Practice: 60 problems, from first steps to hard",
             "Check what is installed",
             "How to play: a tour of this program",
         ],
@@ -105,18 +136,34 @@ const MAIN: &[(&str, &[&str])] = &[
 fn pick_main(input: &mut dyn BufRead, out: &mut dyn Write) -> Result<Option<usize>> {
     let total: usize = MAIN.iter().map(|(_, items)| items.len()).sum();
     loop {
-        writeln!(out, "\n{}", ui::header("What do you want to do?"))?;
+        let mut entries = Vec::new();
         let mut n = 0;
         for (group, items) in MAIN {
-            writeln!(out, "{}  {}", ui::side(), ui::warn(group))?;
-            for item in *items {
+            for (i, label) in items.iter().enumerate() {
                 n += 1;
-                entry_line(out, n, item)?;
+                entries.push(item(n.to_string(), label, (i == 0).then_some(*group)));
             }
         }
-        writeln!(out, "{} {} Quit", ui::side(), ui::dim("[0]"))?;
-        writeln!(out, "{}", ui::footer())?;
-        let Some(a) = ask(input, out, &ui::accent(ui::PROMPT))? else {
+        entries.push(item("0".to_string(), "Quit", None));
+        let shown = stage::send(stage::Event::Menu(
+            "What do you want to do?".to_string(),
+            entries,
+        ));
+        if !shown {
+            writeln!(out, "\n{}", ui::header("What do you want to do?"))?;
+            let mut n = 0;
+            for (group, items) in MAIN {
+                writeln!(out, "{}  {}", ui::side(), ui::warn(group))?;
+                for label in *items {
+                    n += 1;
+                    entry_line(out, n, label)?;
+                }
+            }
+            writeln!(out, "{} {} Quit", ui::side(), ui::dim("[0]"))?;
+            writeln!(out, "{}", ui::footer())?;
+        }
+        let prompt = ui::accent(ui::PROMPT);
+        let Some(a) = ask(input, out, if shown { "" } else { &prompt })? else {
             return Ok(None);
         };
         match a.trim().parse::<usize>() {

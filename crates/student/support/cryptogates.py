@@ -326,11 +326,19 @@ def xor(f):
     for h in f.hexes[:20]:
         for k in keys[:60]:
             check(bytes(c ^ k[i % len(k)] for i, c in enumerate(h)), "XOR with a string found in the challenge files")
-        for pre in PREFIXES:
-            for n in (lengths or range(1, len(pre) + 1)):
-                if n <= len(pre):
-                    k = bytes(a ^ b for a, b in zip(h, pre[:n]))
-                    check(bytes(c ^ k[i % n] for i, c in enumerate(h)), f"repeating XOR key of length {n} from the known flag start")
+        # Shortest key first, over every flag start: the simplest key that works is the likely
+        # one, and a longer key can always be bent to spell some flag start.
+        before = len(FOUND)
+        for n in (lengths or range(1, max(map(len, PREFIXES)) + 1)):
+            for pre in PREFIXES:
+                if n > len(pre) or len(FOUND) > before:
+                    continue
+                k = bytes(a ^ b for a, b in zip(h, pre[:n]))
+                out = bytes(c ^ k[i % n] for i, c in enumerate(h))
+                # A wrong key gives noise that can still contain `ab{...}` by chance. A right
+                # one gives the whole flag start and readable text to the end.
+                if out.startswith(pre) and all(32 <= c < 127 or c in (9, 10, 13) for c in out):
+                    check(out, f"repeating XOR key of length {n} from the known flag start")
 
 
 # ---- AES -----------------------------------------------------------------------------------

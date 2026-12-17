@@ -1731,6 +1731,9 @@ pub fn solve_many(runner: &mut dyn Runner, starts: &[PathBuf], cfg: &Config) -> 
             if !planned.is_empty() {
                 tool_files += 1;
             }
+            // The open-ended search goes last: it can run for a very long time, and everything
+            // quicker should have had its turn by then.
+            planned.sort_by_key(|a| a.tool == "script_angr");
             let mut work: VecDeque<Action> = planned.into();
             while let Some(action) = work.pop_front() {
                 if out_of_time(&started) {
